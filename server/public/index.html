@@ -537,18 +537,64 @@
             </div>
             <input type="file" id="qrFileInput" accept="image/*" style="display: none;" />
           </div>
-        </div>
+        <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 10px;">
+          <!-- APK Download Row -->
+          <div style="display: flex; gap: 8px; width: 100%;">
+            <a href="/BabyMonitor.apk" download="BabyMonitor.apk" class="btn" style="flex: 1; background: rgba(61, 220, 132, 0.15); border: 1px solid rgba(61, 220, 132, 0.4); font-size: 0.88rem; text-decoration: none; color: #fff; padding: 12px 14px;">
+              <i class="fa-brands fa-android" style="color: #3DDC84; font-size: 1.15rem;"></i> Tải File APK (Cài Đặt)
+            </a>
+            <button onclick="showDownloadQR('apk')" class="btn" style="width: auto; padding: 12px 16px; background: #252525; border: 1px solid rgba(61, 220, 132, 0.4); color: #3DDC84; cursor: pointer;" title="Xem mã QR quét tải APK trên điện thoại">
+              <i class="fa-solid fa-qrcode" style="font-size: 1.15rem;"></i>
+            </button>
+          </div>
 
-        <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 8px;">
-          <a href="/BabyMonitor.apk" download="BabyMonitor.apk" class="btn" style="background: rgba(61, 220, 132, 0.15); border: 1px solid rgba(61, 220, 132, 0.4); font-size: 0.88rem; text-decoration: none; color: #fff;">
-            <i class="fa-brands fa-android" style="color: #3DDC84; font-size: 1.15rem;"></i> Tải File Cài Đặt Android (APK)
-          </a>
-          <a href="/BabyMonitor.aab" download="BabyMonitor.aab" class="btn" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); font-size: 0.82rem; text-decoration: none; color: var(--text-muted);">
-            <i class="fa-solid fa-box-archive" style="color: var(--primary-light); font-size: 1rem;"></i> Tải Bản Android App Bundle (.AAB)
-          </a>
+          <!-- AAB Download Row -->
+          <div style="display: flex; gap: 8px; width: 100%;">
+            <a href="/BabyMonitor.aab" download="BabyMonitor.aab" class="btn" style="flex: 1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); font-size: 0.82rem; text-decoration: none; color: var(--text-muted); padding: 12px 14px;">
+              <i class="fa-solid fa-box-archive" style="color: var(--primary-light); font-size: 1rem;"></i> Tải Bản Bundle (.AAB)
+            </a>
+            <button onclick="showDownloadQR('aab')" class="btn" style="width: auto; padding: 12px 16px; background: #252525; border: 1px solid rgba(255,255,255,0.15); color: var(--primary-light); cursor: pointer;" title="Xem mã QR quét tải AAB trên điện thoại">
+              <i class="fa-solid fa-qrcode" style="font-size: 1.15rem;"></i>
+            </button>
+          </div>
         </div>
 
         <p id="errorMsg" style="color: var(--accent-red); font-size: 0.85rem; margin-top: 14px; display: none;"></p>
+      </div>
+    </div>
+
+    <!-- QR Download Popup Modal -->
+    <div id="qrDownloadModal" class="overlay-modal" style="display: none; z-index: 35;">
+      <div class="modal-card" style="max-width: 360px; padding: 22px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h3 id="qrModalTitle" style="font-size: 1.15rem; color: #fff; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-qrcode" style="color: #3DDC84;"></i> Quét QR Tải Về
+          </h3>
+          <button onclick="closeDownloadQR()" style="background: none; border: none; color: #aaa; font-size: 1.3rem; cursor: pointer; padding: 4px 8px;">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <p id="qrModalDesc" style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 14px; line-height: 1.4;">
+          Mở camera điện thoại quét mã QR bên dưới để tải trực tiếp về máy:
+        </p>
+
+        <div style="background: #ffffff; padding: 14px; border-radius: 16px; display: inline-block; box-shadow: 0 4px 20px rgba(0,0,0,0.6); margin-bottom: 14px;">
+          <img id="qrDownloadImg" src="" alt="QR Code" style="width: 200px; height: 200px; display: block; border-radius: 8px;" />
+        </div>
+
+        <div style="background: #141414; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); word-break: break-all; font-size: 0.76rem; color: var(--primary-light); text-align: left; margin-bottom: 12px;">
+          <strong style="color: #888; display: block; margin-bottom: 2px;">Link tải trực tiếp:</strong>
+          <span id="qrDownloadUrl"></span>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <button id="copyUrlBtn" onclick="copyDownloadUrl()" class="btn" style="flex: 1; background: #2a2a2a; font-size: 0.85rem; padding: 10px;">
+            <i class="fa-regular fa-copy"></i> Sao Chép Link
+          </button>
+          <a id="qrDirectDownloadBtn" href="#" download class="btn" style="flex: 1; background: var(--primary); font-size: 0.85rem; padding: 10px; text-decoration: none; color: #fff;">
+            <i class="fa-solid fa-download"></i> Tải Ngay
+          </a>
+        </div>
       </div>
     </div>
 
@@ -1186,6 +1232,47 @@
           payload: JSON.stringify({ action, value }),
           timestamp: Date.now()
         }));
+      }
+    }
+
+    // QR Download Modal Functions
+    function showDownloadQR(type) {
+      const modal = document.getElementById('qrDownloadModal');
+      const title = document.getElementById('qrModalTitle');
+      const desc = document.getElementById('qrModalDesc');
+      const img = document.getElementById('qrDownloadImg');
+      const urlSpan = document.getElementById('qrDownloadUrl');
+      const directBtn = document.getElementById('qrDirectDownloadBtn');
+
+      const file = type === 'apk' ? 'BabyMonitor.apk' : 'BabyMonitor.aab';
+      const label = type === 'apk' ? 'File Cài Đặt APK (Android)' : 'Bản Android App Bundle (.AAB)';
+      const fullUrl = `${location.origin}/${file}`;
+
+      title.innerHTML = `<i class="fa-solid fa-qrcode" style="color: #3DDC84;"></i> Quét QR Tải ${type.toUpperCase()}`;
+      desc.innerText = `Mở camera điện thoại Máy A quét mã để tải ${label}:`;
+      urlSpan.innerText = fullUrl;
+      directBtn.href = `/${file}`;
+      directBtn.setAttribute('download', file);
+
+      // Generate dynamic QR code image via reliable API
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(fullUrl)}`;
+
+      modal.style.display = 'flex';
+    }
+
+    function closeDownloadQR() {
+      document.getElementById('qrDownloadModal').style.display = 'none';
+    }
+
+    function copyDownloadUrl() {
+      const url = document.getElementById('qrDownloadUrl').innerText;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => {
+          const btn = document.getElementById('copyUrlBtn');
+          const old = btn.innerHTML;
+          btn.innerHTML = '<i class="fa-solid fa-check" style="color: #4caf50;"></i> Đã sao chép!';
+          setTimeout(() => { btn.innerHTML = old; }, 2000);
+        });
       }
     }
   </script>
