@@ -619,7 +619,7 @@ fun CameraScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Baby Monitor v1.2.0 • Babe Host",
+                    text = "Baby Monitor v1.2.1 • Babe Host",
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = Color.DarkGray
                 )

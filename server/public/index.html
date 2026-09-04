@@ -493,6 +493,7 @@
     <div class="brand">
       <i class="fa-solid fa-shield-cat"></i>
       <span>Baby Monitor Web</span>
+      <span id="appVersionHeader" style="font-size: 0.72rem; background: rgba(186, 104, 200, 0.2); border: 1px solid rgba(186, 104, 200, 0.4); padding: 2px 7px; border-radius: 10px; color: var(--primary-light); font-weight: normal; margin-left: 4px;">v1.2.1</span>
     </div>
     <div style="display: flex; align-items: center; gap: 8px;">
       <div id="parentBadge" class="status-pill" style="display: none; background: rgba(156, 39, 176, 0.25); border: 1px solid rgba(186, 104, 200, 0.4); color: var(--primary-light);">
@@ -730,8 +731,8 @@
       </button>
     </div>
 
-    <footer class="app-version-footer">
-      Baby Monitor v1.2.0 • Build 2026.09
+    <footer class="app-version-footer" id="appVersionFooter">
+      Baby Monitor v1.2.1 • Build 2026.09
     </footer>
   </div>
 
@@ -1602,6 +1603,24 @@
         });
       }
     }
+
+    async function fetchAndDisplayVersion() {
+      try {
+        const res = await fetch('/api/v1/app/version');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.versionName) {
+            const vHeader = document.getElementById('appVersionHeader');
+            const vFooter = document.getElementById('appVersionFooter');
+            if (vHeader) vHeader.innerText = `v${data.versionName}`;
+            if (vFooter) vFooter.innerText = `Baby Monitor v${data.versionName} • Build 2026.09`;
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to fetch app version:', e);
+      }
+    }
+    fetchAndDisplayVersion();
   </script>
 </body>
 </html>

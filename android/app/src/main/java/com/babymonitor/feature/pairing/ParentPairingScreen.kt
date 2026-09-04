@@ -359,7 +359,7 @@ fun ParentPairingScreen(
                     Spacer(modifier = Modifier.weight(1f))
 
                     Text(
-                        text = "Baby Monitor v1.2.0 • P2P Secure",
+                        text = "Baby Monitor v1.2.1 • P2P Secure",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.DarkGray
                     )

@@ -530,7 +530,7 @@ fun ParentMonitorScreen(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Baby Monitor v1.2.0 • Parent Monitor",
+                text = "Baby Monitor v1.2.1 • Parent Monitor",
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = Color.DarkGray
             )

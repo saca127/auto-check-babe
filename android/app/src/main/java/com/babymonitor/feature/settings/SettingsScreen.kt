@@ -321,7 +321,7 @@ fun SettingsScreen(
 
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = "Baby Monitor v1.2.0 • Build 2026.09",
+                    text = "Baby Monitor v1.2.1 • Build 2026.09",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.DarkGray
                 )

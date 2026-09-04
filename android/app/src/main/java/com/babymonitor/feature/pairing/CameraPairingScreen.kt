@@ -516,7 +516,7 @@ fun CameraPairingScreen(
             }
 
             Text(
-                text = "Baby Monitor v1.2.0 • Camera Host",
+                text = "Baby Monitor v1.2.1 • Camera Host",
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.DarkGray
             )

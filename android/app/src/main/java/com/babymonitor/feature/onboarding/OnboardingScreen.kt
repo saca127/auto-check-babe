@@ -137,7 +137,7 @@ fun OnboardingScreen(
         }
 
         Text(
-            text = "Baby Monitor v1.2.0 • End-to-End P2P Streaming",
+            text = "Baby Monitor v1.2.1 • End-to-End P2P Streaming",
             style = MaterialTheme.typography.labelSmall,
             color = Color.DarkGray,
             modifier = Modifier.padding(bottom = 16.dp)
