@@ -58,6 +58,21 @@ app.get('/api/v1/ice-servers', (req, res) => {
         iceServers: config_1.config.iceServers,
     });
 });
+// REST API for App Version & Auto-Update Check
+app.get('/api/v1/app/version', (req, res) => {
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const host = req.headers.host || `localhost:${config_1.config.port}`;
+    const baseUrl = `${protocol}://${host}`;
+    res.json({
+        versionCode: 2,
+        versionName: '1.2.1',
+        downloadUrl: `${baseUrl}/BabyMonitor.apk`,
+        bundleUrl: `${baseUrl}/BabyMonitor.aab`,
+        releaseNotes: 'Bản cập nhật mới: Tự động hoá CI/CD, tính năng tự động cập nhật OTA In-App với đếm ngược 10s, bảo mật ẩn mật khẩu và nâng cấp hiệu năng truyền hình ảnh.',
+        minSupportedVersion: 1,
+        publishedAt: Date.now(),
+    });
+});
 // Create new Pairing Session from Camera Device
 app.post('/api/v1/pairing/create', (req, res) => {
     const { cameraId, cameraName, serverUrl, customPass } = req.body;

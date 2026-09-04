@@ -32,6 +32,15 @@ describe('Signaling Server & Multi-Parent WebRTC E2E Tests', () => {
       res.json({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
     });
 
+    app.get('/api/v1/app/version', (req, res) => {
+      res.json({
+        versionCode: 2,
+        versionName: '1.2.1',
+        downloadUrl: 'http://localhost/BabyMonitor.apk',
+        releaseNotes: 'Test release',
+      });
+    });
+
     app.post('/api/v1/pairing/create', (req, res) => {
       const { cameraId, cameraName, serverUrl, customPass } = req.body;
       if (!cameraId) return res.status(400).json({ error: 'cameraId required' });
@@ -130,7 +139,7 @@ describe('Signaling Server & Multi-Parent WebRTC E2E Tests', () => {
     });
   }
 
-  it('1. REST API: /health and /api/v1/ice-servers', async () => {
+  it('1. REST API: /health, /api/v1/ice-servers, and /api/v1/app/version', async () => {
     const healthRes = await fetch(`${httpUrl}/health`);
     assert.strictEqual(healthRes.status, 200);
     const healthJson = (await healthRes.json()) as any;
@@ -141,6 +150,13 @@ describe('Signaling Server & Multi-Parent WebRTC E2E Tests', () => {
     const iceJson = (await iceRes.json()) as any;
     assert.ok(Array.isArray(iceJson.iceServers));
     assert.ok(iceJson.iceServers.length > 0);
+
+    const versionRes = await fetch(`${httpUrl}/api/v1/app/version`);
+    assert.strictEqual(versionRes.status, 200);
+    const versionJson = (await versionRes.json()) as any;
+    assert.strictEqual(versionJson.versionCode, 2);
+    assert.strictEqual(versionJson.versionName, '1.2.1');
+    assert.ok(versionJson.downloadUrl.includes('/BabyMonitor.apk'));
   });
 
   it('2. REST API: /api/v1/pairing full lifecycle (create, verify, quick-connect, regenerate)', async () => {

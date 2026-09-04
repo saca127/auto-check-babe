@@ -30,6 +30,14 @@ const SignalingHandler_1 = require("../src/signaling/SignalingHandler");
         app.get('/api/v1/ice-servers', (req, res) => {
             res.json({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
         });
+        app.get('/api/v1/app/version', (req, res) => {
+            res.json({
+                versionCode: 2,
+                versionName: '1.2.1',
+                downloadUrl: 'http://localhost/BabyMonitor.apk',
+                releaseNotes: 'Test release',
+            });
+        });
         app.post('/api/v1/pairing/create', (req, res) => {
             const { cameraId, cameraName, serverUrl, customPass } = req.body;
             if (!cameraId)
@@ -126,7 +134,7 @@ const SignalingHandler_1 = require("../src/signaling/SignalingHandler");
             ws.on('message', listener);
         });
     }
-    (0, node_test_1.it)('1. REST API: /health and /api/v1/ice-servers', async () => {
+    (0, node_test_1.it)('1. REST API: /health, /api/v1/ice-servers, and /api/v1/app/version', async () => {
         const healthRes = await fetch(`${httpUrl}/health`);
         node_assert_1.default.strictEqual(healthRes.status, 200);
         const healthJson = (await healthRes.json());
@@ -136,6 +144,12 @@ const SignalingHandler_1 = require("../src/signaling/SignalingHandler");
         const iceJson = (await iceRes.json());
         node_assert_1.default.ok(Array.isArray(iceJson.iceServers));
         node_assert_1.default.ok(iceJson.iceServers.length > 0);
+        const versionRes = await fetch(`${httpUrl}/api/v1/app/version`);
+        node_assert_1.default.strictEqual(versionRes.status, 200);
+        const versionJson = (await versionRes.json());
+        node_assert_1.default.strictEqual(versionJson.versionCode, 2);
+        node_assert_1.default.strictEqual(versionJson.versionName, '1.2.1');
+        node_assert_1.default.ok(versionJson.downloadUrl.includes('/BabyMonitor.apk'));
     });
     (0, node_test_1.it)('2. REST API: /api/v1/pairing full lifecycle (create, verify, quick-connect, regenerate)', async () => {
         // Create

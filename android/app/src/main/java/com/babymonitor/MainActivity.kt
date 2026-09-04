@@ -14,6 +14,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.babymonitor.core.model.DeviceRole
 import com.babymonitor.core.security.EncryptedStorage
+import com.babymonitor.core.update.AppUpdateManager
+import com.babymonitor.core.update.AppVersionInfo
+import com.babymonitor.core.update.ui.UpdateCountdownDialog
 import com.babymonitor.feature.camera.ui.CameraScreen
 import com.babymonitor.feature.onboarding.OnboardingScreen
 import com.babymonitor.feature.pairing.CameraPairingScreen
@@ -22,6 +25,7 @@ import com.babymonitor.feature.parent.ui.ParentMonitorScreen
 import com.babymonitor.feature.settings.SettingsScreen
 import com.babymonitor.ui.theme.BabyMonitorTheme
 import com.babymonitor.ui.theme.DarkBackground
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -49,6 +53,48 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
                     val storage = remember { EncryptedStorage(this) }
                     val initialRole = remember { storage.getSelectedRole() }
+
+                    val updateManager = remember { AppUpdateManager(this@MainActivity) }
+                    val scope = rememberCoroutineScope()
+                    var availableUpdate by remember { mutableStateOf<AppVersionInfo?>(null) }
+                    var isDownloadingUpdate by remember { mutableStateOf(false) }
+                    var downloadProgress by remember { mutableFloatStateOf(0f) }
+                    var downloadError by remember { mutableStateOf<String?>(null) }
+
+                    LaunchedEffect(Unit) {
+                        val update = updateManager.checkForUpdate()
+                        if (update != null) {
+                            availableUpdate = update
+                        }
+                    }
+
+                    availableUpdate?.let { updateInfo ->
+                        UpdateCountdownDialog(
+                            versionInfo = updateInfo,
+                            onAccept = {
+                                if (!isDownloadingUpdate) {
+                                    isDownloadingUpdate = true
+                                    downloadError = null
+                                    scope.launch {
+                                        updateManager.downloadAndInstallApk(
+                                            downloadUrl = updateInfo.downloadUrl,
+                                            onProgress = { p -> downloadProgress = p },
+                                            onError = { err ->
+                                                isDownloadingUpdate = false
+                                                downloadError = err
+                                            }
+                                        )
+                                    }
+                                }
+                            },
+                            onDismiss = {
+                                availableUpdate = null
+                            },
+                            isDownloading = isDownloadingUpdate,
+                            downloadProgress = downloadProgress,
+                            downloadError = downloadError
+                        )
+                    }
 
                     val startDestination = when (initialRole) {
                         DeviceRole.CAMERA -> "camera_pairing"
