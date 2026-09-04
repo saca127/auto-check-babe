@@ -536,10 +536,16 @@
               </div>
             </div>
             <input type="file" id="qrFileInput" accept="image/*" style="display: none;" />
-            <button id="uploadQrBtn" class="btn btn-secondary">
-              <i class="fa-solid fa-image"></i> Hoặc Chọn Ảnh QR Từ Máy
-            </button>
           </div>
+        </div>
+
+        <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 8px;">
+          <a href="/BabyMonitor.apk" download="BabyMonitor.apk" class="btn" style="background: rgba(61, 220, 132, 0.15); border: 1px solid rgba(61, 220, 132, 0.4); font-size: 0.88rem; text-decoration: none; color: #fff;">
+            <i class="fa-brands fa-android" style="color: #3DDC84; font-size: 1.15rem;"></i> Tải File Cài Đặt Android (APK)
+          </a>
+          <a href="/BabyMonitor.aab" download="BabyMonitor.aab" class="btn" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); font-size: 0.82rem; text-decoration: none; color: var(--text-muted);">
+            <i class="fa-solid fa-box-archive" style="color: var(--primary-light); font-size: 1rem;"></i> Tải Bản Android App Bundle (.AAB)
+          </a>
         </div>
 
         <p id="errorMsg" style="color: var(--accent-red); font-size: 0.85rem; margin-top: 14px; display: none;"></p>
