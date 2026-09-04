@@ -40,7 +40,8 @@ class EncryptedStorage(context: Context) {
         private const val KEY_CUSTOM_PARENT_PASS = "custom_parent_pass"
         private const val KEY_USE_CUSTOM_PASS = "use_custom_pass"
 
-        const val DEFAULT_SERVER_URL = "http://192.168.2.119:8080"
+        const val DEFAULT_SERVER_URL = "https://auto-check-babe.onrender.com"
+        const val LOCAL_SERVER_URL = "http://192.168.2.119:8080"
     }
 
     fun getDeviceId(): String {
@@ -70,7 +71,11 @@ class EncryptedStorage(context: Context) {
     }
 
     fun setSelectedRole(role: DeviceRole?) {
-        sharedPreferences.edit().putString(KEY_SELECTED_ROLE, role?.name).apply()
+        if (role == null) {
+            sharedPreferences.edit().remove(KEY_SELECTED_ROLE).apply()
+        } else {
+            sharedPreferences.edit().putString(KEY_SELECTED_ROLE, role.name).apply()
+        }
     }
 
     fun getPairedDeviceId(): String? = sharedPreferences.getString(KEY_PAIRED_DEVICE_ID, null)
@@ -79,12 +84,16 @@ class EncryptedStorage(context: Context) {
 
     fun getPairedToken(): String? = sharedPreferences.getString(KEY_PAIRED_TOKEN, null)
 
-    fun savePairedDevice(deviceId: String, deviceName: String, token: String) {
+    fun setPairedDevice(deviceId: String, deviceName: String, token: String) {
         sharedPreferences.edit()
             .putString(KEY_PAIRED_DEVICE_ID, deviceId)
             .putString(KEY_PAIRED_DEVICE_NAME, deviceName)
             .putString(KEY_PAIRED_TOKEN, token)
             .apply()
+    }
+
+    fun savePairedDevice(deviceId: String, deviceName: String, token: String) {
+        setPairedDevice(deviceId, deviceName, token)
     }
 
     fun clearPairedDevice() {
@@ -97,7 +106,7 @@ class EncryptedStorage(context: Context) {
 
     fun getServerUrl(): String {
         val saved = sharedPreferences.getString(KEY_SERVER_URL, null)
-        if (saved == null || saved == "http://192.168.1.100:8080") {
+        if (saved == null || saved == "http://192.168.1.100:8080" || saved == "http://192.168.2.119:8080") {
             return DEFAULT_SERVER_URL
         }
         return saved

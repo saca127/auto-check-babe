@@ -225,12 +225,26 @@ fun SettingsScreen(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Chọn nhanh máy chủ:", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = serverUrl == "https://auto-check-babe.onrender.com",
+                            onClick = { serverUrl = "https://auto-check-babe.onrender.com" },
+                            label = { Text("🌐 Cloud (Render)") }
+                        )
+                        FilterChip(
+                            selected = serverUrl == "http://192.168.2.119:8080",
+                            onClick = { serverUrl = "http://192.168.2.119:8080" },
+                            label = { Text("🏠 Local (LAN)") }
+                        )
+                    }
+
                     OutlinedTextField(
                         value = serverUrl,
                         onValueChange = { serverUrl = it },
                         label = { Text("Server Base URL") },
-                        placeholder = { Text("http://192.168.1.100:8080") },
+                        placeholder = { Text("https://auto-check-babe.onrender.com") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )

@@ -274,16 +274,29 @@ fun CameraPairingScreen(
         var tempUrl by remember { mutableStateOf(currentServerUrl) }
         AlertDialog(
             onDismissRequest = { showIpDialog = false },
-            title = { Text("Đổi Địa Chỉ Máy Chủ (Server IP)") },
+            title = { Text("Chọn / Đổi Máy Chủ (Server URL)") },
             text = {
-                Column {
-                    Text("Nhập địa chỉ IP máy tính đang chạy START_ALL.bat:", style = MaterialTheme.typography.bodySmall)
-                    Spacer(modifier = Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Chọn nhanh máy chủ hoặc nhập URL tùy chỉnh:", style = MaterialTheme.typography.bodySmall)
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = tempUrl == "https://auto-check-babe.onrender.com",
+                            onClick = { tempUrl = "https://auto-check-babe.onrender.com" },
+                            label = { Text("🌐 Cloud (Render)") }
+                        )
+                        FilterChip(
+                            selected = tempUrl == "http://192.168.2.119:8080",
+                            onClick = { tempUrl = "http://192.168.2.119:8080" },
+                            label = { Text("🏠 Local (LAN)") }
+                        )
+                    }
+
                     OutlinedTextField(
                         value = tempUrl,
                         onValueChange = { tempUrl = it },
                         label = { Text("Server URL") },
-                        placeholder = { Text("http://192.168.2.119:8080") },
+                        placeholder = { Text("https://auto-check-babe.onrender.com") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -298,7 +311,7 @@ fun CameraPairingScreen(
                         fetchAndGenerateSession()
                     }
                 ) {
-                    Text("Lưu & Thử Lại")
+                    Text("Lưu & Kết Nối")
                 }
             },
             dismissButton = {

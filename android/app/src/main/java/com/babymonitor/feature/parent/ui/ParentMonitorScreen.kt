@@ -102,13 +102,7 @@ fun ParentMonitorScreen(
         }
     }
 
-    // Auto-hide controls after 4 seconds of inactivity
-    LaunchedEffect(showControls) {
-        if (showControls) {
-            delay(4000L)
-            showControls = false
-        }
-    }
+    // Controls remain visible by default; tapping screen toggles showControls
 
     // Connect Signaling & WebRTC
     LaunchedEffect(sessionId) {
@@ -508,6 +502,23 @@ fun ParentMonitorScreen(
                         Icon(Icons.Default.PowerSettingsNew, contentDescription = "Disconnect", tint = AccentRed)
                     }
                 }
+            }
+        }
+
+        if (!showControls) {
+            IconButton(
+                onClick = { showControls = true },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp)
+                    .background(CardBackground.copy(alpha = 0.75f), CircleShape)
+                    .size(40.dp)
+            ) {
+                Icon(
+                    Icons.Default.KeyboardArrowUp,
+                    contentDescription = "Hiện Bảng Điều Khiển",
+                    tint = Color.White
+                )
             }
         }
 
