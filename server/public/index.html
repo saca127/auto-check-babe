@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Baby Monitor - Web Parent Viewer</title>
+  <title>Baby Monitor - Giám Sát Phòng Bé</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
@@ -200,12 +200,15 @@
       background: #121212;
       border-radius: 12px;
       padding: 4px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
+      height: 46px;
+      box-sizing: border-box;
     }
 
     .tab-btn {
       flex: 1;
-      padding: 10px;
+      height: 38px;
+      padding: 0 10px;
       background: transparent;
       border: none;
       color: var(--text-muted);
@@ -215,9 +218,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      font-size: 0.9rem;
+      gap: 6px;
+      font-size: 0.84rem;
       transition: 0.2s;
+      box-sizing: border-box;
     }
 
     .tab-btn.active {
@@ -234,10 +238,11 @@
     }
 
     .form-input {
-      font-size: 1rem;
+      font-size: 0.88rem;
       width: 100%;
-      padding: 13px 16px;
-      border-radius: 12px;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 10px;
       border: 1.5px solid rgba(255, 255, 255, 0.18);
       background: #141414;
       color: #fff;
@@ -253,23 +258,24 @@
     }
 
     .pin-input {
-      font-size: 1.6rem;
+      font-size: 1.15rem;
       letter-spacing: 4px;
       text-align: center;
       font-weight: bold;
       width: 100%;
-      padding: 14px;
-      border-radius: 12px;
-      border: 2px solid var(--primary-light);
-      background: #121212;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--primary-light);
+      background: #141414;
       color: #fff;
-      margin: 18px 0;
+      margin: 10px 0 14px;
       outline: none;
       box-sizing: border-box;
     }
 
     .pin-input::placeholder {
-      font-size: 1rem;
+      font-size: 0.86rem;
       letter-spacing: normal;
       font-weight: normal;
       color: #777;
@@ -290,17 +296,20 @@
       background: var(--primary);
       color: white;
       border: none;
-      padding: 14px 24px;
-      border-radius: 12px;
-      font-size: 1rem;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
       font-weight: bold;
       cursor: pointer;
       width: 100%;
       transition: 0.2s;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
+      box-sizing: border-box;
+      text-decoration: none;
     }
 
     .btn:hover {
@@ -315,7 +324,7 @@
     .btn-secondary {
       background: #2a2a2a;
       color: #eee;
-      margin-top: 10px;
+      margin-top: 8px;
     }
 
     .btn-secondary:hover {
@@ -557,7 +566,7 @@
           <!-- Tabs Switcher -->
           <div class="tab-bar">
             <button id="tabParentLoginBtn" class="tab-btn active">
-              <i class="fa-solid fa-user-shield"></i> Ba Mẹ (Parent)
+              <i class="fa-solid fa-user-shield"></i> Ba Mẹ
             </button>
             <button id="tabPinBtn" class="tab-btn">
               <i class="fa-solid fa-key"></i> Mã PIN
@@ -620,28 +629,28 @@
                 <i class="fa-solid fa-spinner fa-spin"></i> Đang khởi động camera...
               </div>
             </div>
-            <button type="button" id="uploadQrBtn" class="btn btn-secondary" style="font-size: 0.85rem; padding: 10px; margin-top: 8px;">
+            <button type="button" id="uploadQrBtn" class="btn btn-secondary" style="font-size: 0.85rem; margin-top: 8px;">
               <i class="fa-solid fa-image"></i> Chọn ảnh mã QR từ máy
             </button>
             <input type="file" id="qrFileInput" accept="image/*" style="display: none;" />
           </div>
         <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 10px;">
           <!-- APK Download Row -->
-          <div style="display: flex; gap: 8px; width: 100%;">
-            <a href="/BabyMonitor.apk" download="BabyMonitor.apk" class="btn" style="flex: 1; background: rgba(61, 220, 132, 0.15); border: 1px solid rgba(61, 220, 132, 0.4); font-size: 0.88rem; text-decoration: none; color: #fff; padding: 12px 14px;">
+          <div style="display: flex; gap: 8px; width: 100%; height: 40px;">
+            <a href="/BabyMonitor.apk" download="BabyMonitor.apk" class="btn" style="flex: 1; background: rgba(61, 220, 132, 0.15); border: 1px solid rgba(61, 220, 132, 0.4); font-size: 0.88rem; color: #fff;">
               <i class="fa-brands fa-android" style="color: #3DDC84; font-size: 1.15rem;"></i> Tải File APK (Cài Đặt)
             </a>
-            <button onclick="showDownloadQR('apk')" class="btn" style="width: auto; padding: 12px 16px; background: #252525; border: 1px solid rgba(61, 220, 132, 0.4); color: #3DDC84; cursor: pointer;" title="Xem mã QR quét tải APK trên điện thoại">
+            <button onclick="showDownloadQR('apk')" class="btn" style="width: 44px; min-width: 44px; padding: 0; background: #252525; border: 1px solid rgba(61, 220, 132, 0.4); color: #3DDC84; cursor: pointer;" title="Xem mã QR quét tải APK trên điện thoại">
               <i class="fa-solid fa-qrcode" style="font-size: 1.15rem;"></i>
             </button>
           </div>
 
           <!-- AAB Download Row -->
-          <div style="display: flex; gap: 8px; width: 100%;">
-            <a href="/BabyMonitor.aab" download="BabyMonitor.aab" class="btn" style="flex: 1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); font-size: 0.82rem; text-decoration: none; color: var(--text-muted); padding: 12px 14px;">
+          <div style="display: flex; gap: 8px; width: 100%; height: 40px;">
+            <a href="/BabyMonitor.aab" download="BabyMonitor.aab" class="btn" style="flex: 1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); font-size: 0.82rem; color: var(--text-muted);">
               <i class="fa-solid fa-box-archive" style="color: var(--primary-light); font-size: 1rem;"></i> Tải Bản Bundle (.AAB)
             </a>
-            <button onclick="showDownloadQR('aab')" class="btn" style="width: auto; padding: 12px 16px; background: #252525; border: 1px solid rgba(255,255,255,0.15); color: var(--primary-light); cursor: pointer;" title="Xem mã QR quét tải AAB trên điện thoại">
+            <button onclick="showDownloadQR('aab')" class="btn" style="width: 44px; min-width: 44px; padding: 0; background: #252525; border: 1px solid rgba(255,255,255,0.15); color: var(--primary-light); cursor: pointer;" title="Xem mã QR quét tải AAB trên điện thoại">
               <i class="fa-solid fa-qrcode" style="font-size: 1.15rem;"></i>
             </button>
           </div>
@@ -677,10 +686,10 @@
         </div>
 
         <div style="display: flex; gap: 8px;">
-          <button id="copyUrlBtn" onclick="copyDownloadUrl()" class="btn" style="flex: 1; background: #2a2a2a; font-size: 0.85rem; padding: 10px;">
+          <button id="copyUrlBtn" onclick="copyDownloadUrl()" class="btn" style="flex: 1; background: #2a2a2a; font-size: 0.85rem;">
             <i class="fa-regular fa-copy"></i> Sao Chép Link
           </button>
-          <a id="qrDirectDownloadBtn" href="#" download class="btn" style="flex: 1; background: var(--primary); font-size: 0.85rem; padding: 10px; text-decoration: none; color: #fff;">
+          <a id="qrDirectDownloadBtn" href="#" download class="btn" style="flex: 1; background: var(--primary); font-size: 0.85rem; color: #fff;">
             <i class="fa-solid fa-download"></i> Tải Ngay
           </a>
         </div>
@@ -1156,7 +1165,7 @@
         resBtn.style.opacity = '0.35';
         resBtn.title = 'Đổi Độ Phân Giải (Bị khóa ở Chế độ Chỉ Xem)';
         
-        qualityBadge.innerHTML = '<i class="fa-solid fa-eye"></i> <span id="qualityText">Chỉ Xem (Viewer)</span>';
+        qualityBadge.innerHTML = '<i class="fa-solid fa-eye"></i> <span id="qualityText">Chỉ Xem</span>';
       } else {
         flipBtn.style.opacity = '1';
         flipBtn.title = 'Đổi Camera Trước/Sau';
