@@ -12,21 +12,30 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Serve Static Web Parent App
-const publicDir = path.resolve(__dirname, '../../public');
-const fallbackPublicDir = path.resolve(process.cwd(), 'public');
+import fs from 'fs';
 
-app.use(express.static(publicDir));
-app.use(express.static(fallbackPublicDir));
+// Serve Static Web Parent App with multi-directory resolution
+const possiblePublicDirs = [
+  path.resolve(__dirname, '../../public'),
+  path.resolve(__dirname, '../public'),
+  path.resolve(process.cwd(), 'server/public'),
+  path.resolve(process.cwd(), 'public')
+];
+
+for (const dir of possiblePublicDirs) {
+  if (fs.existsSync(dir)) {
+    app.use(express.static(dir));
+  }
+}
 
 app.get('/', (req, res) => {
-  const file1 = path.join(publicDir, 'index.html');
-  const file2 = path.join(fallbackPublicDir, 'index.html');
-  if (require('fs').existsSync(file1)) {
-    res.sendFile(file1);
-  } else {
-    res.sendFile(file2);
+  for (const dir of possiblePublicDirs) {
+    const indexFile = path.join(dir, 'index.html');
+    if (fs.existsSync(indexFile)) {
+      return res.sendFile(indexFile);
+    }
   }
+  res.send('Baby Monitor Signaling Server is Running. Public Web UI not found.');
 });
 
 

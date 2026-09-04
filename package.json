@@ -1,0 +1,11 @@
+{
+  "name": "baby-monitor",
+  "version": "1.0.0",
+  "description": "Baby Monitor - WebRTC Dual Phone & Web Monitoring System",
+  "private": true,
+  "scripts": {
+    "build": "cd server && npm install && npm run build",
+    "start": "cd server && npm start",
+    "test": "cd server && npm test"
+  }
+}
