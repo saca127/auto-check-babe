@@ -1,0 +1,42 @@
+# Node & Server
+node_modules/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env
+.env.local
+.env.*.local
+
+# Android & Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/app/build/outputs/
+android/.idea/
+android/*.iml
+android/app/*.iml
+local.properties
+.gradle/
+build/
+*.apk
+*.ap_
+*.aab
+*.dex
+captures/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.log
+
+# Keep Gradle Wrapper binaries
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+!android/gradle/wrapper/gradle-wrapper.jar
+!android/gradle/wrapper/gradle-wrapper.properties

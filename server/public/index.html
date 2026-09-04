@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Baby Monitor - Web Parent Viewer</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #121212;
+      --card-bg: #1e1e1e;
+      --primary: #9c27b0;
+      --primary-light: #ba68c8;
+      --accent-green: #4caf50;
+      --accent-amber: #ff9800;
+      --accent-red: #f44336;
+      --text-main: #ffffff;
+      --text-muted: #aaaaaa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: rgba(30, 30, 30, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: var(--primary-light);
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--accent-red);
+      transition: background-color 0.3s;
+    }
+
+    .status-dot.connected {
+      background-color: var(--accent-green);
+      box-shadow: 0 0 10px var(--accent-green);
+    }
+
+    .status-dot.connecting {
+      background-color: var(--accent-amber);
+    }
+
+    /* Main Video Area */
+    .video-container {
+      position: relative;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #000;
+      overflow: hidden;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: transform 0.3s ease, filter 0.3s ease;
+    }
+
+    /* Video Filters */
+    video.night-boost {
+      filter: contrast(165%) brightness(140%) grayscale(60%) sepia(25%);
+    }
+
+    video.night-red {
+      filter: contrast(150%) brightness(120%) sepia(80%) hue-rotate(300deg);
+    }
+
+    /* Red Eye Comfort Overlay */
+    .night-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(80, 20, 20, 0.35);
+      pointer-events: none;
+      display: none;
+    }
+
+    .night-overlay.active {
+      display: block;
+    }
+
+    /* Autoplay Unmute Banner */
+    .unmute-banner {
+      position: absolute;
+      top: 20px;
+      background: rgba(156, 39, 176, 0.9);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 24px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: none;
+      z-index: 15;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    /* Pairing Form Overlay */
+    .overlay-modal {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 440px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    /* Saved Device Card */
+    .saved-device-card {
+      background: rgba(76, 175, 80, 0.1);
+      border: 1px solid rgba(76, 175, 80, 0.3);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .saved-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      background: #121212;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .pin-input {
+      font-size: 1.6rem;
+      letter-spacing: 4px;
+      text-align: center;
+      font-weight: bold;
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 2px solid var(--primary-light);
+      background: #121212;
+      color: #fff;
+      margin: 18px 0;
+      outline: none;
+      box-sizing: border-box;
+    }
+
+    .pin-input::placeholder {
+      font-size: 1rem;
+      letter-spacing: normal;
+      font-weight: normal;
+      color: #777;
+    }
+
+    .app-version-footer {
+      position: fixed;
+      bottom: 6px;
+      right: 14px;
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+      z-index: 100;
+      font-family: monospace;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      background: var(--primary-light);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #2a2a2a;
+      color: #eee;
+      margin-top: 10px;
+    }
+
+    .btn-secondary:hover {
+      background: #3a3a3a;
+    }
+
+    /* QR Scanner Wrapper */
+    #qr-reader-wrapper {
+      position: relative;
+      width: 100%;
+      margin: 12px 0;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #qr-reader {
+      width: 100% !important;
+      border: none !important;
+    }
+
+    #qr-reader__scan_region {
+      border-radius: 12px !important;
+    }
+
+    /* Floating Controls Bar */
+    .controls-bar {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(30, 30, 30, 0.88);
+      backdrop-filter: blur(12px);
+      padding: 10px 20px;
+      border-radius: 30px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      z-index: 10;
+      transition: opacity 0.3s;
+    }
+
+    .btn-icon {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 1.25rem;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: background 0.2s;
+    }
+
+    .btn-icon:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-icon.active {
+      color: var(--primary-light);
+      background: rgba(186, 104, 200, 0.2);
+    }
+
+    .btn-icon.danger {
+      color: var(--accent-red);
+    }
+
+    /* Info Badges */
+    .info-badge {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(30, 30, 30, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 5;
+    }
+
+    .quality-badge {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: rgba(30, 30, 30, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: var(--primary-light);
+      z-index: 5;
+      display: none;
+    }
+
+    /* Diagnostics Box */
+    .diagnostics-panel {
+      position: absolute;
+      top: 60px;
+      right: 16px;
+      background: rgba(20, 20, 20, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 0.8rem;
+      width: 240px;
+      display: none;
+      z-index: 15;
+    }
+
+    .diagnostics-panel.show {
+      display: block;
+    }
+
+    .diag-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    .diag-row span:last-child {
+      color: #fff;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <i class="fa-solid fa-shield-cat"></i>
+      <span>Baby Monitor Web</span>
+    </div>
+    <div class="status-pill">
+      <div id="statusDot" class="status-dot"></div>
+      <span id="statusText">Chưa kết nối</span>
+    </div>
+  </header>
+
+  <div class="video-container">
+    <video id="remoteVideo" autoplay playsinline muted></video>
+    <div id="nightOverlay" class="night-overlay"></div>
+
+    <div id="unmuteBanner" class="unmute-banner">
+      <i class="fa-solid fa-volume-high"></i> Nhấn để bật âm thanh
+    </div>
+
+    <div id="qualityBadge" class="quality-badge">
+      <i class="fa-solid fa-video"></i> <span id="qualityText">1080p Full HD</span>
+    </div>
+
+    <div id="infoBadge" class="info-badge" style="display: none;">
+      <i id="batteryIcon" class="fa-solid fa-battery-full"></i>
+      <span id="batteryText">100%</span>
+    </div>
+
+    <!-- Diagnostics Panel -->
+    <div id="diagPanel" class="diagnostics-panel">
+      <h4 style="margin-bottom: 10px; color: var(--primary-light);">Thông Số WebRTC</h4>
+      <div class="diag-row"><span>RTT Độ trễ:</span><span id="diagRtt">0 ms</span></div>
+      <div class="diag-row"><span>Mất gói (Loss):</span><span id="diagLoss">0 pkts</span></div>
+      <div class="diag-row"><span>FPS:</span><span id="diagFps">0</span></div>
+      <div class="diag-row"><span>Độ phân giải:</span><span id="diagRes">1080p</span></div>
+      <div class="diag-row"><span>Audio Codec:</span><span>Opus</span></div>
+    </div>
+
+    <!-- Pairing Modal -->
+    <div id="pairingModal" class="overlay-modal">
+      <div class="modal-card">
+        <i class="fa-solid fa-baby" style="font-size: 2.2rem; color: var(--primary-light); margin-bottom: 8px;"></i>
+        <h2 style="font-size: 1.35rem;">Kết Nối Baby Camera</h2>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin: 6px 0 16px;">
+          Theo dõi phòng bé thời gian thực với độ trễ siêu thấp:
+        </p>
+
+        <!-- Saved Device Card (if available) -->
+        <div id="savedDeviceCard" class="saved-device-card" style="display: none;">
+          <div class="saved-header">
+            <i class="fa-solid fa-cloud-bolt" style="font-size: 1.6rem; color: var(--accent-green)"></i>
+            <div>
+              <strong id="savedDeviceName" style="font-size: 0.95rem; color: #fff;">Camera Phòng Bé</strong>
+              <div id="savedDeviceInfo" style="font-size: 0.75rem; color: var(--text-muted);">Thiết bị đã ghép nối trước đó</div>
+            </div>
+          </div>
+          <button id="quickConnectBtn" class="btn" style="background: var(--accent-green); margin-top: 10px;">
+            <i class="fa-solid fa-bolt"></i> Kết Nối Nhanh (1 Chạm)
+          </button>
+          <div style="margin-top: 8px; font-size: 0.8rem; text-align: center;">
+            <a href="#" id="forgetDeviceLink" style="color: var(--text-muted); text-decoration: underline;">Ghép nối camera khác</a>
+          </div>
+        </div>
+
+        <div id="manualPairingSection">
+          <!-- Tabs Switcher -->
+          <div class="tab-bar">
+            <button id="tabPinBtn" class="tab-btn active">
+              <i class="fa-solid fa-key"></i> Nhập PIN / Mật Khẩu
+            </button>
+            <button id="tabQrBtn" class="tab-btn">
+              <i class="fa-solid fa-qrcode"></i> Quét Mã QR
+            </button>
+          </div>
+
+          <!-- TAB 1: PIN / Password Input -->
+          <div id="tabPinContent" class="tab-content active">
+            <p style="color: var(--text-muted); font-size: 0.85rem;">
+              Nhập mã 6 chữ số hoặc <strong>Mật khẩu riêng của Ba Mẹ</strong>:
+            </p>
+            <input type="text" id="pinInput" class="pin-input" placeholder="Mã PIN / Mật khẩu..." maxlength="32" autofocus />
+            <button id="connectPinBtn" class="btn">
+              <i class="fa-solid fa-play"></i> Xem Camera Ngay
+            </button>
+          </div>
+
+          <!-- TAB 2: QR Scanner -->
+          <div id="tabQrContent" class="tab-content">
+            <p style="color: var(--text-muted); font-size: 0.85rem;">
+              Đưa mã QR trên màn hình Baby Camera vào trước camera máy tính/điện thoại:
+            </p>
+            <div id="qr-reader-wrapper">
+              <div id="qr-reader"></div>
+              <div id="qrLoadingText" style="color: var(--text-muted); font-size: 0.85rem; padding: 20px;">
+                <i class="fa-solid fa-spinner fa-spin"></i> Đang khởi động camera...
+              </div>
+            </div>
+            <input type="file" id="qrFileInput" accept="image/*" style="display: none;" />
+            <button id="uploadQrBtn" class="btn btn-secondary">
+              <i class="fa-solid fa-image"></i> Hoặc Chọn Ảnh QR Từ Máy
+            </button>
+          </div>
+        </div>
+
+        <p id="errorMsg" style="color: var(--accent-red); font-size: 0.85rem; margin-top: 14px; display: none;"></p>
+      </div>
+    </div>
+
+    <!-- Floating Bottom Controls -->
+    <div id="controlsBar" class="controls-bar" style="display: none;">
+      <button id="muteBtn" class="btn-icon" title="Tắt/Bật Âm Thanh">
+        <i class="fa-solid fa-volume-high"></i>
+      </button>
+      <button id="rotateBtn" class="btn-icon" title="Xoay Video 90° (Dành cho camera đặt ngang/dọc)">
+        <i class="fa-solid fa-rotate-right"></i>
+      </button>
+      <button id="flipBtn" class="btn-icon" title="Đổi Camera Trước/Sau">
+        <i class="fa-solid fa-camera-rotate"></i>
+      </button>
+      <button id="torchBtn" class="btn-icon" title="Bật/Tắt Đèn Flash">
+        <i class="fa-solid fa-lightbulb"></i>
+      </button>
+      <button id="nightBtn" class="btn-icon" title="Chế Độ Ban Đêm (Tăng sáng hồng ngoại / Dịu mắt)">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+      <button id="resBtn" class="btn-icon" title="Đổi Độ Phân Giải (1080p / 720p / 480p)">
+        <i class="fa-solid fa-film"></i>
+      </button>
+      <button id="diagBtn" class="btn-icon" title="Thông Số Kỹ Thuật">
+        <i class="fa-solid fa-gauge-high"></i>
+      </button>
+      <button id="fullscreenBtn" class="btn-icon" title="Toàn Màn Hình">
+        <i class="fa-solid fa-expand"></i>
+      </button>
+      <button id="disconnectBtn" class="btn-icon danger" title="Ngắt Kết Nối">
+        <i class="fa-solid fa-power-off"></i>
+      </button>
+    </div>
+
+    <footer class="app-version-footer">
+      Baby Monitor v1.2.0 • Build 2026.09
+    </footer>
+  </div>
+
+  <script>
+    const pinInput = document.getElementById('pinInput');
+    const connectPinBtn = document.getElementById('connectPinBtn');
+    const errorMsg = document.getElementById('errorMsg');
+    const pairingModal = document.getElementById('pairingModal');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const controlsBar = document.getElementById('controlsBar');
+    const infoBadge = document.getElementById('infoBadge');
+    const batteryText = document.getElementById('batteryText');
+    const nightOverlay = document.getElementById('nightOverlay');
+    const diagPanel = document.getElementById('diagPanel');
+    const unmuteBanner = document.getElementById('unmuteBanner');
+    const qualityBadge = document.getElementById('qualityBadge');
+    const qualityText = document.getElementById('qualityText');
+
+    const savedDeviceCard = document.getElementById('savedDeviceCard');
+    const savedDeviceName = document.getElementById('savedDeviceName');
+    const quickConnectBtn = document.getElementById('quickConnectBtn');
+    const forgetDeviceLink = document.getElementById('forgetDeviceLink');
+    const manualPairingSection = document.getElementById('manualPairingSection');
+
+    const tabPinBtn = document.getElementById('tabPinBtn');
+    const tabQrBtn = document.getElementById('tabQrBtn');
+    const tabPinContent = document.getElementById('tabPinContent');
+    const tabQrContent = document.getElementById('tabQrContent');
+    const uploadQrBtn = document.getElementById('uploadQrBtn');
+    const qrFileInput = document.getElementById('qrFileInput');
+    const qrLoadingText = document.getElementById('qrLoadingText');
+
+    const currentSenderId = 'WEB_PARENT_' + Math.random().toString(36).substring(2, 10);
+    let ws = null;
+    let peerConnection = null;
+    let activeSessionId = null;
+    let isMuted = true;
+    let nightModeStage = 0; // 0: Off, 1: Low-Light Boost, 2: Red Eye Comfort
+    let rotationAngle = 0; // 0, 90, 180, 270
+    let html5QrScanner = null;
+    let pendingIceCandidates = [];
+
+    const ICE_SERVERS = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' }
+    ];
+
+    // Check Saved Device on Load
+    function initSavedDevice() {
+      try {
+        const raw = localStorage.getItem('saved_baby_camera');
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved.cameraId) {
+            savedDeviceName.innerText = saved.cameraName || 'Camera Phòng Bé';
+            savedDeviceCard.style.display = 'block';
+          }
+        }
+      } catch (e) {}
+    }
+    initSavedDevice();
+
+    quickConnectBtn.addEventListener('click', async () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('saved_baby_camera'));
+        if (!saved) return;
+        quickConnectBtn.disabled = true;
+        quickConnectBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang kết nối nhanh...';
+        updateStatus('connecting', 'Đang kết nối camera đã lưu...');
+
+        const res = await fetch('/api/v1/pairing/quick-connect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            cameraId: saved.cameraId,
+            token: saved.token,
+            sessionId: saved.sessionId
+          })
+        });
+
+        if (!res.ok) {
+          throw new Error('Camera phòng bé chưa bật hoặc phiên đã kết thúc. Vui lòng nhập mã mới.');
+        }
+
+        const data = await res.json();
+        activeSessionId = data.sessionId;
+        saveDeviceCredentials(data.cameraId, data.cameraName, data.authToken, data.sessionId);
+        initWebSocketSignaling(activeSessionId, data.pairingCode, data.authToken);
+      } catch (err) {
+        showError(err.message);
+        quickConnectBtn.disabled = false;
+        quickConnectBtn.innerHTML = '<i class="fa-solid fa-bolt"></i> Kết Nối Nhanh (1 Chạm)';
+      }
+    });
+
+    forgetDeviceLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      localStorage.removeItem('saved_baby_camera');
+      savedDeviceCard.style.display = 'none';
+    });
+
+    function saveDeviceCredentials(cameraId, cameraName, token, sessionId) {
+      try {
+        localStorage.setItem('saved_baby_camera', JSON.stringify({
+          cameraId: cameraId || 'BABY_CAM',
+          cameraName: cameraName || 'Camera Phòng Bé',
+          token: token || '',
+          sessionId: sessionId || '',
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    // Tab Switching
+    tabPinBtn.addEventListener('click', () => {
+      tabPinBtn.classList.add('active');
+      tabQrBtn.classList.remove('active');
+      tabPinContent.classList.add('active');
+      tabQrContent.classList.remove('active');
+      stopQrScanner();
+    });
+
+    tabQrBtn.addEventListener('click', () => {
+      tabQrBtn.classList.add('active');
+      tabPinBtn.classList.remove('active');
+      tabQrContent.classList.add('active');
+      tabPinContent.classList.remove('active');
+      startQrScanner();
+    });
+
+    // PIN Submit
+    connectPinBtn.addEventListener('click', () => {
+      const pin = pinInput.value.replace(/\s+/g, '').trim();
+      if (pin.length < 4) {
+        showError('Vui lòng nhập mã PIN (6 số) hoặc Mật khẩu riêng (ít nhất 4 ký tự)');
+        return;
+      }
+      startPairingWithPin(pin);
+    });
+
+    pinInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') connectPinBtn.click();
+    });
+
+    // QR Image Upload Fallback
+    uploadQrBtn.addEventListener('click', () => qrFileInput.click());
+    qrFileInput.addEventListener('change', async (e) => {
+      if (e.target.files.length === 0) return;
+      const file = e.target.files[0];
+      try {
+        const qrCodeScanner = new Html5Qrcode('qr-reader');
+        const decodedText = await qrCodeScanner.scanFile(file, true);
+        handleDecodedQr(decodedText);
+      } catch (err) {
+        showError('Không nhận diện được mã QR từ file ảnh này. Vui lòng thử lại.');
+      }
+    });
+
+    // Start QR Scanner via Webcam
+    async function startQrScanner() {
+      try {
+        qrLoadingText.style.display = 'block';
+        if (html5QrScanner) {
+          try { await html5QrScanner.stop(); } catch (e) {}
+        }
+
+        html5QrScanner = new Html5Qrcode('qr-reader');
+        const config = { fps: 10, qrbox: { width: 220, height: 220 } };
+
+        await html5QrScanner.start(
+          { facingMode: 'environment' },
+          config,
+          (decodedText) => {
+            handleDecodedQr(decodedText);
+          },
+          (errorMessage) => {}
+        );
+        qrLoadingText.style.display = 'none';
+      } catch (err) {
+        console.warn('Camera error:', err);
+        qrLoadingText.innerHTML = '<span style="color:var(--accent-amber)">Không thể mở webcam hoặc chưa cấp quyền. Hãy thử chọn file ảnh bên dưới.</span>';
+      }
+    }
+
+    function stopQrScanner() {
+      if (html5QrScanner) {
+        html5QrScanner.stop().catch(() => {}).then(() => {
+          html5QrScanner.clear();
+          html5QrScanner = null;
+        });
+      }
+    }
+
+    function handleDecodedQr(qrText) {
+      console.log('Scanned QR text:', qrText);
+      stopQrScanner();
+
+      try {
+        const payload = JSON.parse(qrText);
+        if (payload.pairingCode || payload.customPass) {
+          startPairingWithPin(payload.customPass || payload.pairingCode, payload.sessionId, payload.token, payload.cameraId);
+          return;
+        }
+      } catch (e) {
+        const cleanText = qrText.replace(/\s+/g, '').trim();
+        if (cleanText.length >= 4) {
+          startPairingWithPin(cleanText);
+          return;
+        }
+      }
+      showError('Mã QR không hợp lệ của Baby Monitor.');
+    }
+
+    async function startPairingWithPin(pin, explicitSessionId = null, authToken = null, cameraId = null) {
+      errorMsg.style.display = 'none';
+      connectPinBtn.disabled = true;
+      connectPinBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xác thực...';
+      updateStatus('connecting', 'Đang xác thực...');
+
+      try {
+        let sessionId = explicitSessionId;
+        let finalToken = authToken;
+        let finalCameraId = cameraId;
+
+        if (!sessionId) {
+          const verifyRes = await fetch('/api/v1/pairing/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pairingCode: pin })
+          });
+
+          if (!verifyRes.ok) {
+            throw new Error('Mã PIN không đúng hoặc phiên ghép nối đã hết hạn');
+          }
+
+          const data = await verifyRes.json();
+          sessionId = data.sessionId;
+          finalToken = data.authToken;
+          finalCameraId = data.cameraId;
+        }
+
+        activeSessionId = sessionId;
+        saveDeviceCredentials(finalCameraId, 'Camera Phòng Bé', finalToken, sessionId);
+        initWebSocketSignaling(activeSessionId, pin, finalToken);
+      } catch (err) {
+        showError(err.message || 'Không thể kết nối tới server.');
+        connectPinBtn.disabled = false;
+        connectPinBtn.innerHTML = '<i class="fa-solid fa-play"></i> Xem Camera Ngay';
+        updateStatus('disconnected', 'Lỗi xác thực');
+      }
+    }
+
+    function initWebSocketSignaling(sessionId, pin, token) {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${location.host}/ws`;
+      ws = new WebSocket(wsUrl);
+
+      updateStatus('connecting', 'Đang bắt tay với Camera...');
+
+      ws.onopen = () => {
+        console.log('[Signaling] WebSocket connected. Sending JOIN_PARENT for session:', sessionId);
+        ws.send(JSON.stringify({
+          type: 'JOIN_PARENT',
+          sessionId: sessionId,
+          senderRole: 'PARENT',
+          senderId: currentSenderId,
+          payload: { pairingCode: pin, token: token, parentName: 'Web Browser Parent' },
+          timestamp: Date.now()
+        }));
+      };
+
+      ws.onmessage = async (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          handleSignalingMessage(msg);
+        } catch (e) {
+          console.error('[Signaling] Error processing message:', e);
+        }
+      };
+
+      ws.onclose = () => {
+        console.log('[Signaling] WebSocket closed');
+        updateStatus('disconnected', 'Đã ngắt kết nối');
+      };
+
+      ws.onerror = (err) => {
+        console.error('[Signaling] WebSocket error:', err);
+        showError('Lỗi kết nối WebSocket máy chủ');
+      };
+    }
+
+    let currentRole = 'PRIMARY'; // 'PRIMARY' | 'VIEWER'
+
+    function applyRolePermissions(role) {
+      currentRole = role;
+      const isViewer = role === 'VIEWER';
+      
+      const flipBtn = document.getElementById('flipBtn');
+      const torchBtn = document.getElementById('torchBtn');
+      const resBtn = document.getElementById('resBtn');
+      
+      if (isViewer) {
+        flipBtn.style.opacity = '0.35';
+        flipBtn.title = 'Đổi Camera (Bị khóa ở Chế độ Chỉ Xem)';
+        torchBtn.style.opacity = '0.35';
+        torchBtn.title = 'Đèn Flash (Bị khóa ở Chế độ Chỉ Xem)';
+        resBtn.style.opacity = '0.35';
+        resBtn.title = 'Đổi Độ Phân Giải (Bị khóa ở Chế độ Chỉ Xem)';
+        
+        qualityBadge.innerHTML = '<i class="fa-solid fa-eye"></i> <span id="qualityText">Chỉ Xem (Viewer)</span>';
+      } else {
+        flipBtn.style.opacity = '1';
+        flipBtn.title = 'Đổi Camera Trước/Sau';
+        torchBtn.style.opacity = '1';
+        torchBtn.title = 'Bật/Tắt Đèn Flash';
+        resBtn.style.opacity = '1';
+        resBtn.title = 'Đổi Độ Phân Giải';
+        
+        qualityBadge.innerHTML = '<i class="fa-solid fa-crown" style="color:var(--accent-amber)"></i> <span id="qualityText">1080p Full HD</span>';
+      }
+    }
+
+    async function handleSignalingMessage(msg) {
+      console.log('[Signaling] Received message:', msg.type);
+
+      switch (msg.type) {
+        case 'JOIN_PARENT':
+          const joinPayload = typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload;
+          currentRole = joinPayload?.assignedRole || 'PRIMARY';
+          applyRolePermissions(currentRole);
+          updateStatus('connecting', currentRole === 'PRIMARY' ? 'Đã kết nối (Quản trị chính)' : 'Đã kết nối (Chế độ chỉ xem)');
+          pairingModal.style.display = 'none';
+          controlsBar.style.display = 'flex';
+          infoBadge.style.display = 'flex';
+          qualityBadge.style.display = 'block';
+          setupPeerConnection();
+          break;
+
+        case 'ROLE_UPDATE':
+          const rolePayload = typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload;
+          applyRolePermissions(rolePayload?.role || 'PRIMARY');
+          updateStatus('connected', '● Đã được thăng cấp Quản trị chính');
+          break;
+
+        case 'OFFER':
+          const payload = typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload;
+          setupPeerConnection();
+          const offerDesc = payload.description || payload.sdp;
+          console.log('[WebRTC] Setting remote offer description');
+          await peerConnection.setRemoteDescription(new RTCSessionDescription({
+            type: 'offer',
+            sdp: offerDesc
+          }));
+
+          // Process queued ICE candidates
+          while (pendingIceCandidates.length > 0) {
+            const cand = pendingIceCandidates.shift();
+            try {
+              await peerConnection.addIceCandidate(new RTCIceCandidate(cand));
+            } catch (e) {
+              console.warn('[WebRTC] Failed to add buffered ICE candidate', e);
+            }
+          }
+
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+
+          console.log('[WebRTC] Sending answer to Camera with senderId:', currentSenderId);
+          ws.send(JSON.stringify({
+            type: 'ANSWER',
+            sessionId: activeSessionId,
+            senderRole: 'PARENT',
+            senderId: currentSenderId,
+            payload: JSON.stringify({ type: 'answer', description: answer.sdp }),
+            timestamp: Date.now()
+          }));
+          break;
+
+        case 'ICE_CANDIDATE':
+          const candPayload = typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload;
+          if (candPayload.sdp) {
+            const candidateInit = {
+              candidate: candPayload.sdp,
+              sdpMid: candPayload.sdpMid,
+              sdpMLineIndex: parseInt(candPayload.sdpMLineIndex) || 0
+            };
+            if (peerConnection && peerConnection.remoteDescription) {
+              try {
+                await peerConnection.addIceCandidate(new RTCIceCandidate(candidateInit));
+              } catch (e) {
+                console.warn('[WebRTC] Error adding candidate:', e);
+              }
+            } else {
+              pendingIceCandidates.push(candidateInit);
+            }
+          }
+          break;
+
+        case 'DEVICE_STATUS':
+          const statusPayload = typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload;
+          if (statusPayload.batteryLevel !== undefined) {
+            batteryText.innerText = `${statusPayload.batteryLevel}%`;
+          }
+          break;
+
+        case 'ERROR':
+          showError(msg.payload?.message || 'Có lỗi xảy ra trong quá trình ghép nối');
+          connectPinBtn.disabled = false;
+          connectPinBtn.innerHTML = '<i class="fa-solid fa-play"></i> Xem Camera Ngay';
+          break;
+      }
+    }
+
+    function setupPeerConnection() {
+      if (peerConnection) return;
+
+      console.log('[WebRTC] Initializing RTCPeerConnection');
+      peerConnection = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+
+      peerConnection.ontrack = (event) => {
+        console.log('[WebRTC] Track received:', event.track.kind);
+        if (event.streams && event.streams[0]) {
+          remoteVideo.srcObject = event.streams[0];
+        } else {
+          let inboundStream = remoteVideo.srcObject;
+          if (!inboundStream) {
+            inboundStream = new MediaStream();
+            remoteVideo.srcObject = inboundStream;
+          }
+          inboundStream.addTrack(event.track);
+        }
+        updateStatus('connected', '● 1080p Trực tiếp');
+        remoteVideo.play().catch((err) => {
+          console.warn('[WebRTC] Autoplay prevented:', err);
+          unmuteBanner.style.display = 'block';
+        });
+      };
+
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate && ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({
+            type: 'ICE_CANDIDATE',
+            sessionId: activeSessionId,
+            senderRole: 'PARENT',
+            senderId: currentSenderId,
+            payload: JSON.stringify({
+              sdp: event.candidate.candidate,
+              sdpMid: event.candidate.sdpMid,
+              sdpMLineIndex: event.candidate.sdpMLineIndex
+            }),
+            timestamp: Date.now()
+          }));
+        }
+      };
+
+      peerConnection.onconnectionstatechange = () => {
+        console.log('[WebRTC] Connection state:', peerConnection.connectionState);
+        if (peerConnection.connectionState === 'connected') {
+          updateStatus('connected', '● 1080p Trực tiếp');
+        } else if (peerConnection.connectionState === 'disconnected') {
+          updateStatus('connecting', 'Đang kết nối lại...');
+        } else if (peerConnection.connectionState === 'failed') {
+          updateStatus('disconnected', 'Mất kết nối');
+        }
+      };
+
+      // Periodic stats
+      setInterval(updateDiagnostics, 2000);
+    }
+
+    unmuteBanner.addEventListener('click', () => {
+      isMuted = false;
+      remoteVideo.muted = false;
+      remoteVideo.play();
+      unmuteBanner.style.display = 'none';
+      document.getElementById('muteBtn').innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+    });
+
+    async function updateDiagnostics() {
+      if (!peerConnection) return;
+      try {
+        const stats = await peerConnection.getStats();
+        stats.forEach(report => {
+          if (report.type === 'candidate-pair' && report.state === 'succeeded') {
+            document.getElementById('diagRtt').innerText = Math.round(report.currentRoundTripTime * 1000) + ' ms';
+          }
+          if (report.type === 'inbound-rtp' && report.kind === 'video') {
+            document.getElementById('diagFps').innerText = report.framesPerSecond || '30';
+            document.getElementById('diagLoss').innerText = (report.packetsLost || 0) + ' pkts';
+            if (report.frameWidth && report.frameHeight) {
+              const resText = `${report.frameWidth}x${report.frameHeight}`;
+              document.getElementById('diagRes').innerText = resText;
+              if (report.frameHeight >= 1000) {
+                qualityText.innerText = '1080p Full HD';
+              } else {
+                qualityText.innerText = resText;
+              }
+            }
+          }
+        });
+      } catch (e) {}
+    }
+
+    function updateStatus(state, text) {
+      statusDot.className = 'status-dot ' + state;
+      statusText.innerText = text;
+    }
+
+    function showError(msg) {
+      errorMsg.innerText = msg;
+      errorMsg.style.display = 'block';
+    }
+
+    // Remote Controls
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      isMuted = !isMuted;
+      remoteVideo.muted = isMuted;
+      document.getElementById('muteBtn').innerHTML = isMuted ? 
+        '<i class="fa-solid fa-volume-xmark" style="color: var(--accent-red)"></i>' : 
+        '<i class="fa-solid fa-volume-high"></i>';
+    });
+
+    // Video Rotation (Rotate 90 deg steps)
+    document.getElementById('rotateBtn').addEventListener('click', () => {
+      rotationAngle = (rotationAngle + 90) % 360;
+      remoteVideo.style.transform = `rotate(${rotationAngle}deg)`;
+      document.getElementById('rotateBtn').classList.toggle('active', rotationAngle !== 0);
+    });
+
+    // Flip Front/Back Camera
+    document.getElementById('flipBtn').addEventListener('click', () => {
+      sendCommand('SWITCH_CAMERA');
+    });
+
+    // Flashlight Torch
+    document.getElementById('torchBtn').addEventListener('click', () => {
+      sendCommand('TOGGLE_TORCH');
+    });
+
+    // Multi-stage Night Mode: 0 (Off) -> 1 (IR Software Boost) -> 2 (Red Eye Comfort)
+    document.getElementById('nightBtn').addEventListener('click', () => {
+      nightModeStage = (nightModeStage + 1) % 3;
+      remoteVideo.className = '';
+      nightOverlay.className = 'night-overlay';
+
+      if (nightModeStage === 1) {
+        remoteVideo.className = 'night-boost';
+        document.getElementById('nightBtn').classList.add('active');
+        document.getElementById('nightBtn').title = 'Chế Độ Ban Đêm: Tăng Cường Hồng Ngoại (Bật)';
+      } else if (nightModeStage === 2) {
+        remoteVideo.className = 'night-red';
+        nightOverlay.className = 'night-overlay active';
+        document.getElementById('nightBtn').classList.add('active');
+        document.getElementById('nightBtn').title = 'Chế Độ Ban Đêm: Bảo Vệ Mắt Ánh Sáng Đỏ (Bật)';
+      } else {
+        document.getElementById('nightBtn').classList.remove('active');
+        document.getElementById('nightBtn').title = 'Chế Độ Ban Đêm (Tắt)';
+      }
+    });
+
+    let currentResIdx = 0;
+    const resList = ['1080p', '720p', '480p'];
+    document.getElementById('resBtn').addEventListener('click', () => {
+      currentResIdx = (currentResIdx + 1) % resList.length;
+      const targetRes = resList[currentResIdx];
+      sendCommand('SET_RESOLUTION', targetRes);
+      qualityText.innerText = targetRes === '1080p' ? '1080p Full HD' : (targetRes === '720p' ? '720p HD' : '480p SD');
+      document.getElementById('resBtn').title = `Độ Phân Giải: ${targetRes} (Bấm để đổi)`;
+    });
+
+    document.getElementById('diagBtn').addEventListener('click', () => {
+      diagPanel.classList.toggle('show');
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    });
+
+    document.getElementById('disconnectBtn').addEventListener('click', () => {
+      if (peerConnection) peerConnection.close();
+      if (ws) ws.close();
+      location.reload();
+    });
+
+    function sendCommand(action, value = '') {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: 'CONTROL_COMMAND',
+          sessionId: activeSessionId,
+          senderRole: 'PARENT',
+          senderId: currentSenderId,
+          payload: JSON.stringify({ action, value }),
+          timestamp: Date.now()
+        }));
+      }
+    }
+  </script>
+</body>
+</html>

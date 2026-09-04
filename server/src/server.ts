@@ -1,0 +1,160 @@
+import express from 'express';
+import cors from 'cors';
+import http from 'http';
+import { WebSocketServer } from 'ws';
+import { config } from './config';
+import { PairingManager } from './pairing/PairingManager';
+import { SignalingHandler } from './signaling/SignalingHandler';
+
+import path from 'path';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// Serve Static Web Parent App
+const publicDir = path.resolve(__dirname, '../../public');
+const fallbackPublicDir = path.resolve(process.cwd(), 'public');
+
+app.use(express.static(publicDir));
+app.use(express.static(fallbackPublicDir));
+
+app.get('/', (req, res) => {
+  const file1 = path.join(publicDir, 'index.html');
+  const file2 = path.join(fallbackPublicDir, 'index.html');
+  if (require('fs').existsSync(file1)) {
+    res.sendFile(file1);
+  } else {
+    res.sendFile(file2);
+  }
+});
+
+
+const pairingManager = new PairingManager();
+const signalingHandler = new SignalingHandler(pairingManager);
+
+// HTTP Health & Diagnostics
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    timestamp: Date.now(),
+    uptime: process.uptime(),
+  });
+});
+
+// REST API for ICE Servers configuration
+app.get('/api/v1/ice-servers', (req, res) => {
+  res.json({
+    iceServers: config.iceServers,
+  });
+});
+
+// Create new Pairing Session from Camera Device
+app.post('/api/v1/pairing/create', (req, res) => {
+  const { cameraId, cameraName, serverUrl, customPass } = req.body;
+
+  if (!cameraId) {
+    return res.status(400).json({ error: 'cameraId is required' });
+  }
+
+  const baseUrl = serverUrl || `http://${req.headers.host}`;
+  const { session, qrPayload } = pairingManager.createSession(
+    cameraId,
+    cameraName || 'Baby Room Camera',
+    baseUrl,
+    customPass
+  );
+
+  return res.json({
+    sessionId: session.sessionId,
+    pairingCode: session.pairingCode,
+    customPass: session.customPass,
+    expiresAt: session.expiresAt,
+    qrPayload,
+    authToken: session.authToken,
+  });
+});
+
+// Regenerate 6-digit code for existing Camera session
+app.post('/api/v1/pairing/regenerate', (req, res) => {
+  const { sessionId } = req.body;
+  if (!sessionId) {
+    return res.status(400).json({ error: 'sessionId is required' });
+  }
+
+  const updatedSession = pairingManager.regenerateCode(sessionId);
+  if (!updatedSession) {
+    return res.status(404).json({ error: 'Session not found' });
+  }
+
+  return res.json({
+    sessionId: updatedSession.sessionId,
+    pairingCode: updatedSession.pairingCode,
+    customPass: updatedSession.customPass,
+    expiresAt: updatedSession.expiresAt,
+  });
+});
+
+// Verify 6-digit PIN before connecting WebSocket
+app.post('/api/v1/pairing/verify', (req, res) => {
+  const { pairingCode } = req.body;
+  if (!pairingCode) {
+    return res.status(400).json({ error: 'pairingCode is required' });
+  }
+
+  const session = pairingManager.getSessionByCode(pairingCode);
+  if (!session) {
+    return res.status(404).json({ error: 'Invalid or expired pairing code' });
+  }
+
+  return res.json({
+    sessionId: session.sessionId,
+    cameraId: session.cameraId,
+    cameraName: session.cameraName,
+    authToken: session.authToken,
+    expiresAt: session.expiresAt,
+  });
+});
+
+// Quick Reconnect for saved devices without needing PIN
+app.post('/api/v1/pairing/quick-connect', (req, res) => {
+  const { cameraId, token, sessionId } = req.body;
+  let session = sessionId ? pairingManager.getSessionById(sessionId) : undefined;
+  if (!session && cameraId) {
+    session = pairingManager.getSessionByCameraId(cameraId);
+  }
+
+  if (!session) {
+    return res.status(404).json({ error: 'Không tìm thấy phiên hoạt động của Camera này' });
+  }
+
+  // If token is provided, verify it
+  if (token && token !== session.authToken) {
+    return res.status(401).json({ error: 'Mã xác thực không hợp lệ' });
+  }
+
+  return res.json({
+    sessionId: session.sessionId,
+    pairingCode: session.pairingCode,
+    cameraId: session.cameraId,
+    cameraName: session.cameraName,
+    authToken: session.authToken,
+    expiresAt: session.expiresAt,
+  });
+});
+
+const server = http.createServer(app);
+
+// WebSocket Server attached to same HTTP port on /ws path
+const wss = new WebSocketServer({ server, path: '/ws' });
+
+wss.on('connection', (ws) => {
+  signalingHandler.handleConnection(ws);
+});
+
+server.listen(config.port, config.host, () => {
+  console.log(`[BabyMonitor Server] Running on http://${config.host}:${config.port}`);
+  console.log(`[BabyMonitor WebSocket] Available at ws://${config.host}:${config.port}/ws`);
+});
+
+export { app, server, pairingManager };

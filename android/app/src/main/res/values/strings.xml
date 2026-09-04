@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Baby Monitor</string>
+    <string name="camera_mode">Use as Camera</string>
+    <string name="parent_mode">Use as Parent Monitor</string>
+    <string name="camera_service_running">Camera is active &amp; streaming</string>
+    <string name="camera_service_notification_title">Baby Monitor Active</string>
+    <string name="camera_service_notification_content">Monitoring baby room. Tap to return to app.</string>
+    <string name="stop_service">Stop Monitoring</string>
+    <string name="pairing_waiting">Scan this QR code from Parent phone</string>
+    <string name="pairing_code_label">Pairing code:</string>
+    <string name="waiting_for_parent">Waiting for Parent device...</string>
+    <string name="allow">Allow</string>
+    <string name="reject">Reject</string>
+    <string name="connected">Connected</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="reconnecting">Reconnecting...</string>
+    <string name="camera_unavailable">Unable to access camera</string>
+    <string name="microphone_unavailable">Unable to access microphone</string>
+</resources>

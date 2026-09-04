@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  signaling-server:
+    build:
+      context: ../server
+      dockerfile: Dockerfile
+    container_name: babymonitor-signaling
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - HOST=0.0.0.0
+      - PAIRING_TTL_MS=300000
+      - TURN_SERVER_URL=turn:turn-server:3478
+      - TURN_USERNAME=babymonitor
+      - TURN_PASSWORD=secretturnpassword
+    networks:
+      - babymonitor-net
+
+  turn-server:
+    image: coturn/coturn:latest
+    container_name: babymonitor-coturn
+    restart: unless-stopped
+    ports:
+      - "3478:3478/tcp"
+      - "3478:3478/udp"
+      - "5349:5349/tcp"
+      - "5349:5349/udp"
+      - "49152-49200:49152-49200/udp"
+    volumes:
+      - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
+    networks:
+      - babymonitor-net
+
+networks:
+  babymonitor-net:
+    driver: bridge
