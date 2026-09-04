@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "description": "Baby Monitor - WebRTC Dual Phone & Web Monitoring System",
   "private": true,
-  "main": "server/dist/src/server.js",
+  "main": "server.js",
   "scripts": {
-    "build": "cd server && npm install && npm run build",
-    "start": "node server/dist/src/server.js",
+    "postinstall": "npm --prefix server install && npm --prefix server run build",
+    "build": "npm --prefix server install && npm --prefix server run build",
+    "start": "node server.js",
+    "serve": "node server.js",
     "test": "cd server && npm test"
   },
   "dependencies": {

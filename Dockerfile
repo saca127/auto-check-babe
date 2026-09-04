@@ -5,7 +5,7 @@ WORKDIR /app
 
 # Copy server package manifests
 COPY server/package*.json ./
-RUN npm ci
+RUN npm install
 
 # Copy server source and public assets
 COPY server/tsconfig.json ./
@@ -21,15 +21,15 @@ FROM node:20-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
-ENV PORT=8080
-ENV HOST=0.0.0.0
+ENV PORT=10000
 
 COPY server/package*.json ./
-RUN npm ci --only=production
+RUN npm install --omit=dev
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/public ./public
+COPY server/server.js ./server.js
 
-EXPOSE 8080
+EXPOSE 10000
 
-CMD ["node", "dist/src/server.js"]
+CMD ["node", "server.js"]

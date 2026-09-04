@@ -2,10 +2,11 @@
   "name": "baby-monitor-signaling-server",
   "version": "1.0.0",
   "description": "WebSocket Signaling and Pairing Server for Baby Monitor Two-Phone System",
-  "main": "dist/src/server.js",
+  "main": "server.js",
   "scripts": {
+    "postinstall": "tsc",
     "build": "tsc",
-    "start": "node dist/src/server.js",
+    "start": "node server.js",
     "dev": "ts-node src/server.ts",
     "test": "node --test dist/test/**/*.js"
   },
