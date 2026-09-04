@@ -5,8 +5,7 @@
   "private": true,
   "main": "server.js",
   "scripts": {
-    "postinstall": "npm --prefix server install && npm --prefix server run build",
-    "build": "npm --prefix server install && npm --prefix server run build",
+    "build": "cd server && npm install && npm run build",
     "start": "node server.js",
     "serve": "node server.js",
     "test": "cd server && npm test"

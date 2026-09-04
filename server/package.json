@@ -4,7 +4,6 @@
   "description": "WebSocket Signaling and Pairing Server for Baby Monitor Two-Phone System",
   "main": "server.js",
   "scripts": {
-    "postinstall": "tsc",
     "build": "tsc",
     "start": "node server.js",
     "dev": "ts-node src/server.ts",
