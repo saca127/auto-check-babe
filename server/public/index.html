@@ -851,6 +851,11 @@
         });
 
         if (!res.ok) {
+          if (saved.password) {
+            console.log('[QuickConnect] Token expired, falling back to saved password login...');
+            startParentLogin(saved.parentName || 'Ba Mẹ', saved.password, true);
+            return;
+          }
           throw new Error('Camera phòng bé chưa bật hoặc phiên đã kết thúc. Vui lòng đăng nhập lại.');
         }
 
@@ -1109,6 +1114,20 @@
     }
 
     function initWebSocketSignaling(sessionId, pin, token, parentName = 'Ba Mẹ') {
+      if (ws) {
+        try { ws.close(); } catch (e) {}
+        ws = null;
+      }
+      if (peerConnection) {
+        try { peerConnection.close(); } catch (e) {}
+        peerConnection = null;
+      }
+
+      // Default to muted initially so browser autoplay policy never blocks incoming video stream
+      remoteVideo.muted = true;
+      isMuted = true;
+      document.getElementById('muteBtn').innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${protocol}//${location.host}/ws`;
       ws = new WebSocket(wsUrl);
@@ -1312,7 +1331,13 @@
       remoteVideo.onloadedmetadata = () => {
         console.log('[WebRTC] Video metadata loaded, hiding modal');
         hidePairingModal();
-        remoteVideo.play().catch(e => console.warn('Play on loadedmetadata:', e));
+        remoteVideo.play().catch(e => {
+          console.warn('[WebRTC] Play on loadedmetadata prevented, retrying muted:', e);
+          remoteVideo.muted = true;
+          isMuted = true;
+          remoteVideo.play().catch(err => console.warn('[WebRTC] Muted play failed:', err));
+          unmuteBanner.style.display = 'block';
+        });
       };
 
       remoteVideo.onplaying = () => {
@@ -1336,7 +1361,10 @@
         hidePairingModal();
         updateStatus('connected', '● 1080p Trực tiếp');
         remoteVideo.play().catch((err) => {
-          console.warn('[WebRTC] Autoplay prevented:', err);
+          console.warn('[WebRTC] Autoplay prevented, retrying muted:', err);
+          remoteVideo.muted = true;
+          isMuted = true;
+          remoteVideo.play().catch(e => console.warn('[WebRTC] Muted play retry failed:', e));
           unmuteBanner.style.display = 'block';
         });
       };

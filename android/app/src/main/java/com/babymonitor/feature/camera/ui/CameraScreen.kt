@@ -80,6 +80,7 @@ fun CameraScreen(
     LaunchedEffect(serviceState) {
         if (serviceState == "STREAMING") {
             showPairingModal = false
+            isScreenDimmed = true
         }
     }
 
