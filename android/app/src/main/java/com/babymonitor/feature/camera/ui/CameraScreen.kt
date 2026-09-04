@@ -75,6 +75,7 @@ fun CameraScreen(
     var currentResolution by remember { mutableStateOf(service?.getWebRTCManager()?.getCurrentResolution() ?: "1080p") }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var isTorchOn by remember { mutableStateOf(false) }
+    var showCustomPassInDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(serviceState) {
         if (serviceState == "STREAMING") {
@@ -302,12 +303,28 @@ fun CameraScreen(
                             shape = RoundedCornerShape(8.dp),
                             color = Purple80.copy(alpha = 0.15f)
                         ) {
-                            Text(
-                                text = "🔑 Mật khẩu riêng Ba Mẹ: ${storage.getCustomParentPass()}",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Purple80,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "🔑 Mật khẩu Ba Mẹ: ${if (showCustomPassInDialog) storage.getCustomParentPass() else "••••••"}",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = Purple80
+                                )
+                                IconButton(
+                                    onClick = { showCustomPassInDialog = !showCustomPassInDialog },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (showCustomPassInDialog) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                        contentDescription = if (showCustomPassInDialog) "Ẩn mật khẩu" else "Hiện mật khẩu",
+                                        tint = Purple80,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }

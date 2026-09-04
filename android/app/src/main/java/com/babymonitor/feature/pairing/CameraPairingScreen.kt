@@ -76,6 +76,7 @@ fun CameraPairingScreen(
     var showIpDialog by remember { mutableStateOf(false) }
     var currentServerUrl by remember { mutableStateOf(storage.getServerUrl()) }
     var pendingParentName by remember { mutableStateOf("") }
+    var showCustomPassInPairing by remember { mutableStateOf(false) }
 
     val signalingClient = remember { SignalingClient() }
 
@@ -474,12 +475,28 @@ fun CameraPairingScreen(
                             shape = RoundedCornerShape(8.dp),
                             color = Purple80.copy(alpha = 0.15f)
                         ) {
-                            Text(
-                                text = "🔑 Mật khẩu riêng của Ba Mẹ: ${storage.getCustomParentPass()}",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Purple80,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "🔑 Mật khẩu Ba Mẹ: ${if (showCustomPassInPairing) storage.getCustomParentPass() else "••••••"}",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = Purple80
+                                )
+                                IconButton(
+                                    onClick = { showCustomPassInPairing = !showCustomPassInPairing },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (showCustomPassInPairing) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                        contentDescription = if (showCustomPassInPairing) "Ẩn mật khẩu" else "Hiện mật khẩu",
+                                        tint = Purple80,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }

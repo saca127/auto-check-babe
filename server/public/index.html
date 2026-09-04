@@ -565,19 +565,30 @@
         <div id="manualPairingSection">
           <!-- Tabs Switcher -->
           <div class="tab-bar">
-            <button id="tabParentLoginBtn" class="tab-btn active">
-              <i class="fa-solid fa-user-shield"></i> Ba Mẹ
-            </button>
-            <button id="tabPinBtn" class="tab-btn">
+            <button id="tabPinBtn" class="tab-btn active">
               <i class="fa-solid fa-key"></i> Mã PIN
+            </button>
+            <button id="tabParentLoginBtn" class="tab-btn">
+              <i class="fa-solid fa-user-shield"></i> Ba Mẹ
             </button>
             <button id="tabQrBtn" class="tab-btn">
               <i class="fa-solid fa-qrcode"></i> Quét QR
             </button>
           </div>
 
-          <!-- TAB 1: Parent Login (Username + Password) -->
-          <div id="tabParentLoginContent" class="tab-content active">
+          <!-- TAB 1: Quick PIN (6-digit PIN) - DEFAULT ACTIVE -->
+          <div id="tabPinContent" class="tab-content active">
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 6px;">
+              Nhập mã 6 chữ số đang hiển thị trên màn hình Baby Camera:
+            </p>
+            <input type="text" id="pinInput" class="pin-input" placeholder="Mã PIN 6 số..." maxlength="12" autofocus />
+            <button id="connectPinBtn" class="btn">
+              <i class="fa-solid fa-play"></i> Xem Camera Nhanh
+            </button>
+          </div>
+
+          <!-- TAB 2: Parent Login (Username + Password) -->
+          <div id="tabParentLoginContent" class="tab-content">
             <div style="text-align: left; margin-bottom: 12px;">
               <label style="font-size: 0.82rem; color: var(--text-muted); display: block; margin-bottom: 6px;">
                 <i class="fa-solid fa-user"></i> Tên Ba Mẹ:
@@ -604,17 +615,6 @@
 
             <button id="parentLoginBtn" class="btn">
               <i class="fa-solid fa-user-shield"></i> Đăng Nhập & Xem Camera
-            </button>
-          </div>
-
-          <!-- TAB 2: Quick PIN (6-digit PIN) -->
-          <div id="tabPinContent" class="tab-content">
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 6px;">
-              Nhập mã 6 chữ số đang hiển thị trên màn hình Baby Camera:
-            </p>
-            <input type="text" id="pinInput" class="pin-input" placeholder="Mã PIN 6 số..." maxlength="12" />
-            <button id="connectPinBtn" class="btn">
-              <i class="fa-solid fa-play"></i> Xem Camera Nhanh
             </button>
           </div>
 
@@ -828,6 +828,7 @@
       } catch (e) {}
     }
     initSavedDevice();
+    setTimeout(() => { if (pinInput) pinInput.focus(); }, 150);
 
     quickConnectBtn.addEventListener('click', async () => {
       try {
@@ -1201,9 +1202,13 @@
           const joinPayload = typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload;
           currentRole = joinPayload?.assignedRole || 'PRIMARY';
           applyRolePermissions(currentRole);
-          updateStatus('connecting', currentRole === 'PRIMARY' ? 'Đã kết nối (Quản trị chính)' : 'Đã kết nối (Chế độ chỉ xem)');
-          hidePairingModal();
-          setupPeerConnection();
+          
+          if (joinPayload?.status === 'WAITING_FOR_CAMERA') {
+            updateStatus('connecting', 'Đang đợi Camera phòng bé mở...');
+          } else {
+            updateStatus('connecting', currentRole === 'PRIMARY' ? 'Đã kết nối (Quản trị chính)' : 'Đã kết nối (Chế độ chỉ xem)');
+            setupPeerConnection();
+          }
           break;
 
         case 'ROLE_UPDATE':
@@ -1214,7 +1219,6 @@
           break;
 
         case 'OFFER':
-          hidePairingModal();
           const payload = typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload;
           setupPeerConnection();
           const offerDesc = payload.description || payload.sdp;
@@ -1278,22 +1282,37 @@
         case 'ERROR':
           showError(msg.payload?.message || 'Có lỗi xảy ra trong quá trình ghép nối');
           connectPinBtn.disabled = false;
-          connectPinBtn.innerHTML = '<i class="fa-solid fa-play"></i> Xem Camera Ngay';
+          connectPinBtn.innerHTML = '<i class="fa-solid fa-play"></i> Xem Camera Nhanh';
+          parentLoginBtn.disabled = false;
+          parentLoginBtn.innerHTML = '<i class="fa-solid fa-user-shield"></i> Đăng Nhập & Xem Camera';
           showPairingModal();
           break;
       }
     }
+
+    let remoteStream = null;
 
     function setupPeerConnection() {
       if (peerConnection) return;
 
       console.log('[WebRTC] Initializing RTCPeerConnection');
       peerConnection = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+      remoteStream = new MediaStream();
+      remoteVideo.srcObject = remoteStream;
+
+      // Add transceivers explicitly to receive video and audio
+      try {
+        peerConnection.addTransceiver('video', { direction: 'recvonly' });
+        peerConnection.addTransceiver('audio', { direction: 'recvonly' });
+      } catch (e) {
+        console.warn('[WebRTC] Transceiver warning:', e);
+      }
 
       // Automatically hide pairing overlay when video is received or starts playing
       remoteVideo.onloadedmetadata = () => {
         console.log('[WebRTC] Video metadata loaded, hiding modal');
         hidePairingModal();
+        remoteVideo.play().catch(e => console.warn('Play on loadedmetadata:', e));
       };
 
       remoteVideo.onplaying = () => {
@@ -1304,15 +1323,16 @@
       peerConnection.ontrack = (event) => {
         console.log('[WebRTC] Track received:', event.track.kind);
         if (event.streams && event.streams[0]) {
-          remoteVideo.srcObject = event.streams[0];
-        } else {
-          let inboundStream = remoteVideo.srcObject;
-          if (!inboundStream) {
-            inboundStream = new MediaStream();
-            remoteVideo.srcObject = inboundStream;
-          }
-          inboundStream.addTrack(event.track);
+          event.streams[0].getTracks().forEach((t) => {
+            if (!remoteStream.getTracks().includes(t)) {
+              remoteStream.addTrack(t);
+            }
+          });
         }
+        if (!remoteStream.getTracks().includes(event.track)) {
+          remoteStream.addTrack(event.track);
+        }
+
         hidePairingModal();
         updateStatus('connected', '● 1080p Trực tiếp');
         remoteVideo.play().catch((err) => {
@@ -1353,6 +1373,14 @@
       // Periodic stats
       setInterval(updateDiagnostics, 2000);
     }
+
+    remoteVideo.addEventListener('click', () => {
+      if (remoteVideo.paused) {
+        remoteVideo.play().then(() => {
+          unmuteBanner.style.display = 'none';
+        }).catch(e => console.warn('Play error:', e));
+      }
+    });
 
     unmuteBanner.addEventListener('click', () => {
       isMuted = false;
