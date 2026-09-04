@@ -129,6 +129,32 @@ app.post('/api/v1/pairing/verify', (req, res) => {
   });
 });
 
+// Parent Login with Password or PIN
+app.post('/api/v1/pairing/parent-login', (req, res) => {
+  const { password, parentName, deviceId } = req.body;
+  if (!password) {
+    return res.status(400).json({ error: 'Vui lòng nhập mật khẩu hoặc mã PIN' });
+  }
+
+  const session = pairingManager.getSessionByCode(password);
+  if (!session) {
+    return res.status(404).json({ error: 'Mật khẩu không chính xác hoặc Camera phòng bé chưa bật' });
+  }
+
+  const resolvedParentName = (parentName && typeof parentName === 'string' && parentName.trim()) ? parentName.trim() : 'Ba Mẹ';
+
+  return res.json({
+    success: true,
+    sessionId: session.sessionId,
+    cameraId: session.cameraId,
+    cameraName: session.cameraName,
+    authToken: session.authToken,
+    pairingCode: session.pairingCode,
+    parentName: resolvedParentName,
+    expiresAt: session.expiresAt,
+  });
+});
+
 // Quick Reconnect for saved devices without needing PIN
 app.post('/api/v1/pairing/quick-connect', (req, res) => {
   const { cameraId, token, sessionId } = req.body;

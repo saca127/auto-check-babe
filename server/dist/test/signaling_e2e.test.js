@@ -68,6 +68,24 @@ const SignalingHandler_1 = require("../src/signaling/SignalingHandler");
                 return res.status(404).json({ error: 'Session not found' });
             res.json({ sessionId: session.sessionId, pairingCode: session.pairingCode });
         });
+        app.post('/api/v1/pairing/parent-login', (req, res) => {
+            const { password, parentName } = req.body;
+            if (!password)
+                return res.status(400).json({ error: 'password required' });
+            const session = pairingManager.getSessionByCode(password);
+            if (!session)
+                return res.status(404).json({ error: 'Invalid password' });
+            res.json({
+                success: true,
+                sessionId: session.sessionId,
+                cameraId: session.cameraId,
+                cameraName: session.cameraName,
+                authToken: session.authToken,
+                pairingCode: session.pairingCode,
+                parentName: parentName || 'Ba Mẹ',
+                expiresAt: session.expiresAt
+            });
+        });
         server = http_1.default.createServer(app);
         const wss = new ws_1.WebSocketServer({ server, path: '/ws' });
         wss.on('connection', (ws) => signalingHandler.handleConnection(ws));
@@ -155,6 +173,24 @@ const SignalingHandler_1 = require("../src/signaling/SignalingHandler");
             body: JSON.stringify({ cameraId: 'CAM_TEST_101', token: 'wrong_token' }),
         });
         node_assert_1.default.strictEqual(quickFailRes.status, 401);
+        // Parent Login with Custom Password
+        const parentLoginRes = await fetch(`${httpUrl}/api/v1/pairing/parent-login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ parentName: 'Bố Tuấn', password: '123456' }),
+        });
+        node_assert_1.default.strictEqual(parentLoginRes.status, 200);
+        const parentLoginJson = (await parentLoginRes.json());
+        node_assert_1.default.strictEqual(parentLoginJson.success, true);
+        node_assert_1.default.strictEqual(parentLoginJson.parentName, 'Bố Tuấn');
+        node_assert_1.default.strictEqual(parentLoginJson.sessionId, createJson.sessionId);
+        // Parent Login with Invalid Password
+        const parentLoginFailRes = await fetch(`${httpUrl}/api/v1/pairing/parent-login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ parentName: 'Bố Tuấn', password: 'wrong_password' }),
+        });
+        node_assert_1.default.strictEqual(parentLoginFailRes.status, 404);
         // Regenerate
         const regenRes = await fetch(`${httpUrl}/api/v1/pairing/regenerate`, {
             method: 'POST',

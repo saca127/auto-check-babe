@@ -68,6 +68,23 @@ describe('Signaling Server & Multi-Parent WebRTC E2E Tests', () => {
       res.json({ sessionId: session.sessionId, pairingCode: session.pairingCode });
     });
 
+    app.post('/api/v1/pairing/parent-login', (req, res) => {
+      const { password, parentName } = req.body;
+      if (!password) return res.status(400).json({ error: 'password required' });
+      const session = pairingManager.getSessionByCode(password);
+      if (!session) return res.status(404).json({ error: 'Invalid password' });
+      res.json({
+        success: true,
+        sessionId: session.sessionId,
+        cameraId: session.cameraId,
+        cameraName: session.cameraName,
+        authToken: session.authToken,
+        pairingCode: session.pairingCode,
+        parentName: parentName || 'Ba Mẹ',
+        expiresAt: session.expiresAt
+      });
+    });
+
     server = http.createServer(app);
     const wss = new WebSocketServer({ server, path: '/ws' });
     wss.on('connection', (ws) => signalingHandler.handleConnection(ws));
@@ -165,6 +182,26 @@ describe('Signaling Server & Multi-Parent WebRTC E2E Tests', () => {
       body: JSON.stringify({ cameraId: 'CAM_TEST_101', token: 'wrong_token' }),
     });
     assert.strictEqual(quickFailRes.status, 401);
+
+    // Parent Login with Custom Password
+    const parentLoginRes = await fetch(`${httpUrl}/api/v1/pairing/parent-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parentName: 'Bố Tuấn', password: '123456' }),
+    });
+    assert.strictEqual(parentLoginRes.status, 200);
+    const parentLoginJson = (await parentLoginRes.json()) as any;
+    assert.strictEqual(parentLoginJson.success, true);
+    assert.strictEqual(parentLoginJson.parentName, 'Bố Tuấn');
+    assert.strictEqual(parentLoginJson.sessionId, createJson.sessionId);
+
+    // Parent Login with Invalid Password
+    const parentLoginFailRes = await fetch(`${httpUrl}/api/v1/pairing/parent-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parentName: 'Bố Tuấn', password: 'wrong_password' }),
+    });
+    assert.strictEqual(parentLoginFailRes.status, 404);
 
     // Regenerate
     const regenRes = await fetch(`${httpUrl}/api/v1/pairing/regenerate`, {

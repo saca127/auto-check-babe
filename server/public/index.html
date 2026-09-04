@@ -233,6 +233,25 @@
       display: block;
     }
 
+    .form-input {
+      font-size: 1rem;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background: #141414;
+      color: #fff;
+      outline: none;
+      box-sizing: border-box;
+      transition: all 0.2s ease;
+    }
+
+    .form-input:focus {
+      border-color: var(--primary-light);
+      background: #1a1a1a;
+      box-shadow: 0 0 10px rgba(186, 104, 200, 0.35);
+    }
+
     .pin-input {
       font-size: 1.6rem;
       letter-spacing: 4px;
@@ -466,9 +485,15 @@
       <i class="fa-solid fa-shield-cat"></i>
       <span>Baby Monitor Web</span>
     </div>
-    <div class="status-pill">
-      <div id="statusDot" class="status-dot"></div>
-      <span id="statusText">Chưa kết nối</span>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <div id="parentBadge" class="status-pill" style="display: none; background: rgba(156, 39, 176, 0.25); border: 1px solid rgba(186, 104, 200, 0.4); color: var(--primary-light);">
+        <i class="fa-solid fa-user-shield"></i>
+        <span id="parentBadgeText">Ba Mẹ</span>
+      </div>
+      <div class="status-pill">
+        <div id="statusDot" class="status-dot"></div>
+        <span id="statusText">Chưa kết nối</span>
+      </div>
     </div>
   </header>
 
@@ -506,7 +531,7 @@
           <i class="fa-solid fa-xmark"></i>
         </button>
         <i class="fa-solid fa-baby" style="font-size: 2.2rem; color: var(--primary-light); margin-bottom: 8px;"></i>
-        <h2 style="font-size: 1.35rem;">Kết Nối Baby Camera</h2>
+        <h2 style="font-size: 1.35rem;">Đăng Nhập Baby Camera</h2>
         <p style="color: var(--text-muted); font-size: 0.85rem; margin: 6px 0 16px;">
           Theo dõi phòng bé thời gian thực với độ trễ siêu thấp:
         </p>
@@ -517,40 +542,74 @@
             <i class="fa-solid fa-cloud-bolt" style="font-size: 1.6rem; color: var(--accent-green)"></i>
             <div>
               <strong id="savedDeviceName" style="font-size: 0.95rem; color: #fff;">Camera Phòng Bé</strong>
-              <div id="savedDeviceInfo" style="font-size: 0.75rem; color: var(--text-muted);">Thiết bị đã ghép nối trước đó</div>
+              <div id="savedDeviceInfo" style="font-size: 0.75rem; color: var(--text-muted);">Phiên Ba Mẹ đã lưu trước đó</div>
             </div>
           </div>
           <button id="quickConnectBtn" class="btn" style="background: var(--accent-green); margin-top: 10px;">
-            <i class="fa-solid fa-bolt"></i> Kết Nối Nhanh (1 Chạm)
+            <i class="fa-solid fa-bolt"></i> Đăng Nhập Nhanh (1 Chạm)
           </button>
           <div style="margin-top: 8px; font-size: 0.8rem; text-align: center;">
-            <a href="#" id="forgetDeviceLink" style="color: var(--text-muted); text-decoration: underline;">Ghép nối camera khác</a>
+            <a href="#" id="forgetDeviceLink" style="color: var(--text-muted); text-decoration: underline;">Đăng nhập tài khoản khác</a>
           </div>
         </div>
 
         <div id="manualPairingSection">
           <!-- Tabs Switcher -->
           <div class="tab-bar">
-            <button id="tabPinBtn" class="tab-btn active">
-              <i class="fa-solid fa-key"></i> Nhập PIN / Mật Khẩu
+            <button id="tabParentLoginBtn" class="tab-btn active">
+              <i class="fa-solid fa-user-shield"></i> Ba Mẹ (Parent)
+            </button>
+            <button id="tabPinBtn" class="tab-btn">
+              <i class="fa-solid fa-key"></i> Mã PIN
             </button>
             <button id="tabQrBtn" class="tab-btn">
-              <i class="fa-solid fa-qrcode"></i> Quét Mã QR
+              <i class="fa-solid fa-qrcode"></i> Quét QR
             </button>
           </div>
 
-          <!-- TAB 1: PIN / Password Input -->
-          <div id="tabPinContent" class="tab-content active">
-            <p style="color: var(--text-muted); font-size: 0.85rem;">
-              Nhập mã 6 chữ số hoặc <strong>Mật khẩu riêng của Ba Mẹ</strong>:
+          <!-- TAB 1: Parent Login (Username + Password) -->
+          <div id="tabParentLoginContent" class="tab-content active">
+            <div style="text-align: left; margin-bottom: 12px;">
+              <label style="font-size: 0.82rem; color: var(--text-muted); display: block; margin-bottom: 6px;">
+                <i class="fa-solid fa-user"></i> Tên Ba Mẹ:
+              </label>
+              <input type="text" id="parentNameInput" class="form-input" placeholder="Ví dụ: Bố Tuấn, Mẹ Lan, Ba Mẹ..." maxlength="30" value="Ba Mẹ" />
+            </div>
+
+            <div style="text-align: left; margin-bottom: 12px;">
+              <label style="font-size: 0.82rem; color: var(--text-muted); display: block; margin-bottom: 6px;">
+                <i class="fa-solid fa-lock"></i> Mật khẩu riêng Ba Mẹ (hoặc PIN):
+              </label>
+              <div style="position: relative; display: flex; align-items: center;">
+                <input type="password" id="parentPassInput" class="form-input" placeholder="Nhập mật khẩu phòng bé..." maxlength="32" style="padding-right: 42px;" />
+                <button type="button" id="togglePassVisibilityBtn" style="position: absolute; right: 8px; background: none; border: none; color: #888; cursor: pointer; font-size: 1.05rem; padding: 6px;" title="Ẩn/Hiện mật khẩu">
+                  <i class="fa-solid fa-eye" id="passEyeIcon"></i>
+                </button>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin-bottom: 16px; text-align: left; font-size: 0.82rem; color: var(--text-muted);">
+              <input type="checkbox" id="rememberLoginCheckbox" checked style="width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer;" />
+              <label for="rememberLoginCheckbox" style="cursor: pointer; user-select: none;">Ghi nhớ đăng nhập trên máy này</label>
+            </div>
+
+            <button id="parentLoginBtn" class="btn">
+              <i class="fa-solid fa-user-shield"></i> Đăng Nhập & Xem Camera
+            </button>
+          </div>
+
+          <!-- TAB 2: Quick PIN (6-digit PIN) -->
+          <div id="tabPinContent" class="tab-content">
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 6px;">
+              Nhập mã 6 chữ số đang hiển thị trên màn hình Baby Camera:
             </p>
-            <input type="text" id="pinInput" class="pin-input" placeholder="Mã PIN / Mật khẩu..." maxlength="32" autofocus />
+            <input type="text" id="pinInput" class="pin-input" placeholder="Mã PIN 6 số..." maxlength="12" />
             <button id="connectPinBtn" class="btn">
-              <i class="fa-solid fa-play"></i> Xem Camera Ngay
+              <i class="fa-solid fa-play"></i> Xem Camera Nhanh
             </button>
           </div>
 
-          <!-- TAB 2: QR Scanner -->
+          <!-- TAB 3: QR Scanner -->
           <div id="tabQrContent" class="tab-content">
             <p style="color: var(--text-muted); font-size: 0.85rem;">
               Đưa mã QR trên màn hình Baby Camera vào trước camera máy tính/điện thoại:
@@ -668,6 +727,15 @@
   </div>
 
   <script>
+    const parentNameInput = document.getElementById('parentNameInput');
+    const parentPassInput = document.getElementById('parentPassInput');
+    const parentLoginBtn = document.getElementById('parentLoginBtn');
+    const togglePassVisibilityBtn = document.getElementById('togglePassVisibilityBtn');
+    const passEyeIcon = document.getElementById('passEyeIcon');
+    const rememberLoginCheckbox = document.getElementById('rememberLoginCheckbox');
+    const parentBadge = document.getElementById('parentBadge');
+    const parentBadgeText = document.getElementById('parentBadgeText');
+
     const pinInput = document.getElementById('pinInput');
     const connectPinBtn = document.getElementById('connectPinBtn');
     const errorMsg = document.getElementById('errorMsg');
@@ -686,12 +754,15 @@
 
     const savedDeviceCard = document.getElementById('savedDeviceCard');
     const savedDeviceName = document.getElementById('savedDeviceName');
+    const savedDeviceInfo = document.getElementById('savedDeviceInfo');
     const quickConnectBtn = document.getElementById('quickConnectBtn');
     const forgetDeviceLink = document.getElementById('forgetDeviceLink');
     const manualPairingSection = document.getElementById('manualPairingSection');
 
+    const tabParentLoginBtn = document.getElementById('tabParentLoginBtn');
     const tabPinBtn = document.getElementById('tabPinBtn');
     const tabQrBtn = document.getElementById('tabQrBtn');
+    const tabParentLoginContent = document.getElementById('tabParentLoginContent');
     const tabPinContent = document.getElementById('tabPinContent');
     const tabQrContent = document.getElementById('tabQrContent');
     const uploadQrBtn = document.getElementById('uploadQrBtn');
@@ -707,12 +778,24 @@
     let rotationAngle = 0; // 0, 90, 180, 270
     let html5QrScanner = null;
     let pendingIceCandidates = [];
+    let currentParentName = 'Ba Mẹ';
 
     const ICE_SERVERS = [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
       { urls: 'stun:stun2.l.google.com:19302' }
     ];
+
+    // Toggle Password Visibility
+    if (togglePassVisibilityBtn && parentPassInput) {
+      togglePassVisibilityBtn.addEventListener('click', () => {
+        const isPassword = parentPassInput.type === 'password';
+        parentPassInput.type = isPassword ? 'text' : 'password';
+        if (passEyeIcon) {
+          passEyeIcon.className = isPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+        }
+      });
+    }
 
     // Check Saved Device on Load
     function initSavedDevice() {
@@ -722,6 +805,14 @@
           const saved = JSON.parse(raw);
           if (saved.cameraId) {
             savedDeviceName.innerText = saved.cameraName || 'Camera Phòng Bé';
+            if (saved.parentName) {
+              currentParentName = saved.parentName;
+              if (parentNameInput) parentNameInput.value = saved.parentName;
+              savedDeviceInfo.innerText = `Ba Mẹ: ${saved.parentName} • Thiết bị đã lưu`;
+            }
+            if (saved.password && parentPassInput) {
+              parentPassInput.value = saved.password;
+            }
             savedDeviceCard.style.display = 'block';
           }
         }
@@ -734,8 +825,10 @@
         const saved = JSON.parse(localStorage.getItem('saved_baby_camera'));
         if (!saved) return;
         quickConnectBtn.disabled = true;
-        quickConnectBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang kết nối nhanh...';
+        quickConnectBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang đăng nhập nhanh...';
         updateStatus('connecting', 'Đang kết nối camera đã lưu...');
+
+        currentParentName = saved.parentName || 'Ba Mẹ';
 
         const res = await fetch('/api/v1/pairing/quick-connect', {
           method: 'POST',
@@ -748,17 +841,18 @@
         });
 
         if (!res.ok) {
-          throw new Error('Camera phòng bé chưa bật hoặc phiên đã kết thúc. Vui lòng nhập mã mới.');
+          throw new Error('Camera phòng bé chưa bật hoặc phiên đã kết thúc. Vui lòng đăng nhập lại.');
         }
 
         const data = await res.json();
         activeSessionId = data.sessionId;
-        saveDeviceCredentials(data.cameraId, data.cameraName, data.authToken, data.sessionId);
-        initWebSocketSignaling(activeSessionId, data.pairingCode, data.authToken);
+        saveDeviceCredentials(data.cameraId, data.cameraName, data.authToken, data.sessionId, currentParentName, saved.password);
+        updateParentBadge(currentParentName, 'PRIMARY');
+        initWebSocketSignaling(activeSessionId, data.pairingCode, data.authToken, currentParentName);
       } catch (err) {
         showError(err.message);
         quickConnectBtn.disabled = false;
-        quickConnectBtn.innerHTML = '<i class="fa-solid fa-bolt"></i> Kết Nối Nhanh (1 Chạm)';
+        quickConnectBtn.innerHTML = '<i class="fa-solid fa-bolt"></i> Đăng Nhập Nhanh (1 Chạm)';
       }
     });
 
@@ -766,36 +860,117 @@
       e.preventDefault();
       localStorage.removeItem('saved_baby_camera');
       savedDeviceCard.style.display = 'none';
+      if (parentPassInput) parentPassInput.value = '';
     });
 
-    function saveDeviceCredentials(cameraId, cameraName, token, sessionId) {
+    function saveDeviceCredentials(cameraId, cameraName, token, sessionId, parentName = 'Ba Mẹ', password = '') {
       try {
         localStorage.setItem('saved_baby_camera', JSON.stringify({
           cameraId: cameraId || 'BABY_CAM',
           cameraName: cameraName || 'Camera Phòng Bé',
           token: token || '',
           sessionId: sessionId || '',
+          parentName: parentName || 'Ba Mẹ',
+          password: password || '',
           savedAt: Date.now()
         }));
       } catch (e) {}
     }
 
+    function updateParentBadge(name, role) {
+      if (parentBadge && parentBadgeText) {
+        const roleLabel = role === 'PRIMARY' ? 'Quản trị chính' : 'Chỉ xem';
+        parentBadgeText.innerText = `${name || 'Ba Mẹ'} (${roleLabel})`;
+        parentBadge.style.display = 'flex';
+      }
+    }
+
     // Tab Switching
+    tabParentLoginBtn.addEventListener('click', () => {
+      tabParentLoginBtn.classList.add('active');
+      tabPinBtn.classList.remove('active');
+      tabQrBtn.classList.remove('active');
+      tabParentLoginContent.classList.add('active');
+      tabPinContent.classList.remove('active');
+      tabQrContent.classList.remove('active');
+      stopQrScanner();
+    });
+
     tabPinBtn.addEventListener('click', () => {
       tabPinBtn.classList.add('active');
+      tabParentLoginBtn.classList.remove('active');
       tabQrBtn.classList.remove('active');
       tabPinContent.classList.add('active');
+      tabParentLoginContent.classList.remove('active');
       tabQrContent.classList.remove('active');
       stopQrScanner();
     });
 
     tabQrBtn.addEventListener('click', () => {
       tabQrBtn.classList.add('active');
+      tabParentLoginBtn.classList.remove('active');
       tabPinBtn.classList.remove('active');
       tabQrContent.classList.add('active');
+      tabParentLoginContent.classList.remove('active');
       tabPinContent.classList.remove('active');
       startQrScanner();
     });
+
+    // Parent Login Submit
+    parentLoginBtn.addEventListener('click', () => {
+      const parentName = (parentNameInput?.value || '').trim() || 'Ba Mẹ';
+      const password = (parentPassInput?.value || '').trim();
+      const remember = rememberLoginCheckbox ? rememberLoginCheckbox.checked : true;
+
+      if (!password) {
+        showError('Vui lòng nhập Mật khẩu riêng Ba Mẹ hoặc Mã PIN của Camera');
+        if (parentPassInput) parentPassInput.focus();
+        return;
+      }
+      startParentLogin(parentName, password, remember);
+    });
+
+    if (parentPassInput) {
+      parentPassInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') parentLoginBtn.click();
+      });
+    }
+
+    async function startParentLogin(parentName, password, remember = true) {
+      errorMsg.style.display = 'none';
+      parentLoginBtn.disabled = true;
+      parentLoginBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang đăng nhập...';
+      updateStatus('connecting', 'Đang xác thực tài khoản Ba Mẹ...');
+
+      try {
+        const res = await fetch('/api/v1/pairing/parent-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ parentName, password, deviceId: currentSenderId })
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Mật khẩu không đúng hoặc Camera phòng bé chưa bật');
+        }
+
+        const data = await res.json();
+        activeSessionId = data.sessionId;
+        currentParentName = data.parentName || parentName;
+
+        if (remember) {
+          saveDeviceCredentials(data.cameraId, data.cameraName, data.authToken, data.sessionId, currentParentName, password);
+        }
+
+        updateParentBadge(currentParentName, 'PRIMARY');
+        initWebSocketSignaling(activeSessionId, data.pairingCode || password, data.authToken, currentParentName);
+      } catch (err) {
+        showError(err.message || 'Không thể đăng nhập tới Camera.');
+        parentLoginBtn.disabled = false;
+        parentLoginBtn.innerHTML = '<i class="fa-solid fa-user-shield"></i> Đăng Nhập & Xem Camera';
+        updateStatus('disconnected', 'Đăng nhập thất bại');
+      }
+    }
 
     // PIN Submit
     connectPinBtn.addEventListener('click', () => {
@@ -913,8 +1088,8 @@
         }
 
         activeSessionId = sessionId;
-        saveDeviceCredentials(finalCameraId, 'Camera Phòng Bé', finalToken, sessionId);
-        initWebSocketSignaling(activeSessionId, pin, finalToken);
+        saveDeviceCredentials(finalCameraId, 'Camera Phòng Bé', finalToken, sessionId, currentParentName);
+        initWebSocketSignaling(activeSessionId, pin, finalToken, currentParentName);
       } catch (err) {
         showError(err.message || 'Không thể kết nối tới server.');
         connectPinBtn.disabled = false;
@@ -923,7 +1098,7 @@
       }
     }
 
-    function initWebSocketSignaling(sessionId, pin, token) {
+    function initWebSocketSignaling(sessionId, pin, token, parentName = 'Ba Mẹ') {
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${protocol}//${location.host}/ws`;
       ws = new WebSocket(wsUrl);
@@ -931,13 +1106,13 @@
       updateStatus('connecting', 'Đang bắt tay với Camera...');
 
       ws.onopen = () => {
-        console.log('[Signaling] WebSocket connected. Sending JOIN_PARENT for session:', sessionId);
+        console.log('[Signaling] WebSocket connected. Sending JOIN_PARENT for session:', sessionId, 'as Parent:', parentName);
         ws.send(JSON.stringify({
           type: 'JOIN_PARENT',
           sessionId: sessionId,
           senderRole: 'PARENT',
           senderId: currentSenderId,
-          payload: { pairingCode: pin, token: token, parentName: 'Web Browser Parent' },
+          payload: { pairingCode: pin, token: token, parentName: parentName || currentParentName || 'Ba Mẹ' },
           timestamp: Date.now()
         }));
       };
@@ -967,6 +1142,7 @@
     function applyRolePermissions(role) {
       currentRole = role;
       const isViewer = role === 'VIEWER';
+      updateParentBadge(currentParentName, role);
       
       const flipBtn = document.getElementById('flipBtn');
       const torchBtn = document.getElementById('torchBtn');
