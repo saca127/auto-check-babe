@@ -1,6 +1,6 @@
 {
   "name": "baby-monitor-signaling-server",
-  "version": "1.0.0",
+  "version": "1.2.1",
   "description": "WebSocket Signaling and Pairing Server for Baby Monitor Two-Phone System",
   "main": "server.js",
   "scripts": {
