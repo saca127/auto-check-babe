@@ -140,8 +140,9 @@ const wss = new ws_1.WebSocketServer({ server, path: '/ws' });
 wss.on('connection', (ws) => {
     signalingHandler.handleConnection(ws);
 });
-server.listen(config_1.config.port, config_1.config.host, () => {
-    console.log(`[BabyMonitor Server] Running on http://${config_1.config.host}:${config_1.config.port}`);
-    console.log(`[BabyMonitor WebSocket] Available at ws://${config_1.config.host}:${config_1.config.port}/ws`);
+const listenPort = process.env.PORT ? parseInt(process.env.PORT, 10) : config_1.config.port;
+server.listen(listenPort, '0.0.0.0', () => {
+    console.log(`[BabyMonitor Server] Running on port ${listenPort}`);
+    console.log(`[BabyMonitor WebSocket] Available at ws://0.0.0.0:${listenPort}/ws`);
 });
 //# sourceMappingURL=server.js.map

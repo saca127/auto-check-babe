@@ -165,9 +165,11 @@ wss.on('connection', (ws) => {
   signalingHandler.handleConnection(ws);
 });
 
-server.listen(config.port, config.host, () => {
-  console.log(`[BabyMonitor Server] Running on http://${config.host}:${config.port}`);
-  console.log(`[BabyMonitor WebSocket] Available at ws://${config.host}:${config.port}/ws`);
+const listenPort = process.env.PORT ? parseInt(process.env.PORT, 10) : config.port;
+
+server.listen(listenPort, '0.0.0.0', () => {
+  console.log(`[BabyMonitor Server] Running on port ${listenPort}`);
+  console.log(`[BabyMonitor WebSocket] Available at ws://0.0.0.0:${listenPort}/ws`);
 });
 
 export { app, server, pairingManager };
