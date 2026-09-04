@@ -34,7 +34,7 @@ describe('Signaling Server & Multi-Parent WebRTC E2E Tests', () => {
 
     app.get('/api/v1/app/version', (req, res) => {
       res.json({
-        versionCode: 2,
+        versionCode: 3,
         versionName: '1.2.1',
         downloadUrl: 'http://localhost/BabyMonitor.apk',
         releaseNotes: 'Test release',
@@ -154,7 +154,7 @@ describe('Signaling Server & Multi-Parent WebRTC E2E Tests', () => {
     const versionRes = await fetch(`${httpUrl}/api/v1/app/version`);
     assert.strictEqual(versionRes.status, 200);
     const versionJson = (await versionRes.json()) as any;
-    assert.strictEqual(versionJson.versionCode, 2);
+    assert.strictEqual(versionJson.versionCode, 3);
     assert.strictEqual(versionJson.versionName, '1.2.1');
     assert.ok(versionJson.downloadUrl.includes('/BabyMonitor.apk'));
   });

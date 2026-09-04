@@ -32,7 +32,7 @@ const SignalingHandler_1 = require("../src/signaling/SignalingHandler");
         });
         app.get('/api/v1/app/version', (req, res) => {
             res.json({
-                versionCode: 2,
+                versionCode: 3,
                 versionName: '1.2.1',
                 downloadUrl: 'http://localhost/BabyMonitor.apk',
                 releaseNotes: 'Test release',
@@ -147,7 +147,7 @@ const SignalingHandler_1 = require("../src/signaling/SignalingHandler");
         const versionRes = await fetch(`${httpUrl}/api/v1/app/version`);
         node_assert_1.default.strictEqual(versionRes.status, 200);
         const versionJson = (await versionRes.json());
-        node_assert_1.default.strictEqual(versionJson.versionCode, 2);
+        node_assert_1.default.strictEqual(versionJson.versionCode, 3);
         node_assert_1.default.strictEqual(versionJson.versionName, '1.2.1');
         node_assert_1.default.ok(versionJson.downloadUrl.includes('/BabyMonitor.apk'));
     });

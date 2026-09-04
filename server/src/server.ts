@@ -69,7 +69,7 @@ app.get('/api/v1/app/version', (req, res) => {
   const baseUrl = `${protocol}://${host}`;
 
   res.json({
-    versionCode: 2,
+    versionCode: 3,
     versionName: '1.2.1',
     downloadUrl: `${baseUrl}/BabyMonitor.apk`,
     bundleUrl: `${baseUrl}/BabyMonitor.aab`,

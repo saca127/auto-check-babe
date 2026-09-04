@@ -33,7 +33,7 @@ class AppUpdateManager(private val context: Context) {
 
     private val json = Json { ignoreUnknownKeys = true }
     private val client = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
@@ -76,9 +76,13 @@ class AppUpdateManager(private val context: Context) {
             val body = response.body?.string() ?: return@withContext null
             val versionInfo = json.decodeFromString<AppVersionInfo>(body)
             val currentCode = getCurrentVersionCode()
+            val currentName = getCurrentVersionName()
 
-            Log.d("AppUpdateManager", "Current version: $currentCode, Remote version: ${versionInfo.versionCode}")
-            if (versionInfo.versionCode > currentCode) {
+            Log.d("AppUpdateManager", "Current version: $currentName ($currentCode), Remote version: ${versionInfo.versionName} (${versionInfo.versionCode})")
+            val isNewer = versionInfo.versionCode > currentCode || 
+                (versionInfo.versionName.isNotBlank() && currentName.isNotBlank() && versionInfo.versionName != currentName && versionInfo.versionCode >= currentCode)
+
+            if (isNewer) {
                 return@withContext versionInfo
             }
         } catch (e: Exception) {

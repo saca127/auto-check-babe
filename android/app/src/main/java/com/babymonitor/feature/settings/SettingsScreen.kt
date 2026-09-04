@@ -9,7 +9,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -25,10 +27,16 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.babymonitor.core.model.DeviceRole
 import com.babymonitor.core.security.EncryptedStorage
+import com.babymonitor.core.update.AppUpdateManager
+import com.babymonitor.core.update.AppVersionInfo
+import com.babymonitor.core.update.ui.UpdateCountdownDialog
+import com.babymonitor.ui.theme.AccentAmber
+import com.babymonitor.ui.theme.AccentGreen
 import com.babymonitor.ui.theme.AccentRed
 import com.babymonitor.ui.theme.CardBackground
 import com.babymonitor.ui.theme.DarkBackground
 import com.babymonitor.ui.theme.Purple80
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,6 +46,18 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val storage = remember { EncryptedStorage(context) }
+    val scope = rememberCoroutineScope()
+    val updateManager = remember { AppUpdateManager(context) }
+
+    val currentVersionCode = remember { updateManager.getCurrentVersionCode() }
+    val currentVersionName = remember { updateManager.getCurrentVersionName() }
+
+    var isCheckingUpdate by remember { mutableStateOf(false) }
+    var updateCheckStatus by remember { mutableStateOf("") }
+    var pendingUpdateInfo by remember { mutableStateOf<AppVersionInfo?>(null) }
+    var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableFloatStateOf(0f) }
+    var downloadError by remember { mutableStateOf<String?>(null) }
 
     var deviceName by remember { mutableStateOf(storage.getDeviceName()) }
     var serverUrl by remember { mutableStateOf(storage.getServerUrl()) }
@@ -319,6 +339,65 @@ fun SettingsScreen(
                 }
             }
 
+            // Section: App Version & OTA Update
+            SettingsSectionHeader("Phiên Bản & Cập Nhật Ứng Dụng")
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CardBackground),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Phiên bản hiện tại", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text("v$currentVersionName (Mã: $currentVersionCode)", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                        }
+                    }
+
+                    if (updateCheckStatus.isNotBlank()) {
+                        Text(
+                            text = updateCheckStatus,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (updateCheckStatus.contains("mới nhất")) AccentGreen else AccentAmber
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            isCheckingUpdate = true
+                            updateCheckStatus = "Đang kiểm tra máy chủ..."
+                            scope.launch {
+                                val info = updateManager.checkForUpdate(serverUrl)
+                                isCheckingUpdate = false
+                                if (info != null) {
+                                    updateCheckStatus = "Có bản mới: v${info.versionName}! Đang chuẩn bị cập nhật..."
+                                    pendingUpdateInfo = info
+                                } else {
+                                    updateCheckStatus = "Bạn đang sử dụng phiên bản mới nhất (v$currentVersionName)."
+                                }
+                            }
+                        },
+                        enabled = !isCheckingUpdate,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Purple80)
+                    ) {
+                        if (isCheckingUpdate) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Đang kiểm tra...", color = Color.Black)
+                        } else {
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color.Black)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Kiểm Tra Cập Nhật Ngay", color = Color.Black, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
                     text = "Baby Monitor v1.2.1 • Build 2026.09",
@@ -328,6 +407,34 @@ fun SettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(32.dp))
+        }
+
+        pendingUpdateInfo?.let { updateInfo ->
+            UpdateCountdownDialog(
+                versionInfo = updateInfo,
+                onAccept = {
+                    if (!isDownloadingUpdate) {
+                        isDownloadingUpdate = true
+                        downloadError = null
+                        scope.launch {
+                            updateManager.downloadAndInstallApk(
+                                downloadUrl = updateInfo.downloadUrl,
+                                onProgress = { p -> downloadProgress = p },
+                                onError = { err ->
+                                    isDownloadingUpdate = false
+                                    downloadError = err
+                                }
+                            )
+                        }
+                    }
+                },
+                onDismiss = {
+                    pendingUpdateInfo = null
+                },
+                isDownloading = isDownloadingUpdate,
+                downloadProgress = downloadProgress,
+                downloadError = downloadError
+            )
         }
     }
 }
