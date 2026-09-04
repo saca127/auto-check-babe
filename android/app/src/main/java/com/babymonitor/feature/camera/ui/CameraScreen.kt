@@ -65,6 +65,7 @@ fun CameraScreen(
 
     val service = CameraMonitoringService.getInstance()
     val isScreenFlashOn by (service?.isScreenFlashOn?.collectAsState() ?: remember { mutableStateOf(false) })
+    val serviceState by (service?.serviceState?.collectAsState() ?: remember { mutableStateOf("IDLE") })
 
     var isScreenDimmed by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
@@ -74,6 +75,12 @@ fun CameraScreen(
     var currentResolution by remember { mutableStateOf(service?.getWebRTCManager()?.getCurrentResolution() ?: "1080p") }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var isTorchOn by remember { mutableStateOf(false) }
+
+    LaunchedEffect(serviceState) {
+        if (serviceState == "STREAMING") {
+            showPairingModal = false
+        }
+    }
 
     BackHandler {
         showExitDialog = true
