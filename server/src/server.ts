@@ -42,13 +42,17 @@ app.get('/', (req, res) => {
 const pairingManager = new PairingManager();
 const signalingHandler = new SignalingHandler(pairingManager);
 
-// HTTP Health & Diagnostics
-app.get('/health', (req, res) => {
+// HTTP Health & Diagnostics (Supports Render, Fly.io, Cloudflare, AWS ALB)
+app.get(['/health', '/healthz', '/ping'], (req, res) => {
   res.json({
     status: 'ok',
     timestamp: Date.now(),
     uptime: process.uptime(),
   });
+});
+
+app.head('*', (req, res) => {
+  res.status(200).end();
 });
 
 // REST API for ICE Servers configuration
