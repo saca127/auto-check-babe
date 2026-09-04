@@ -23,6 +23,8 @@ build/
 *.aab
 *.dex
 captures/
+!server/public/*.apk
+!server/public/*.aab
 
 # OS & IDE
 .DS_Store
