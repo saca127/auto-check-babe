@@ -329,48 +329,69 @@
 
     /* Floating Controls Bar */
     .controls-bar {
-      position: absolute;
-      bottom: 24px;
+      position: fixed;
+      bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(30, 30, 30, 0.88);
-      backdrop-filter: blur(12px);
-      padding: 10px 20px;
-      border-radius: 30px;
+      background: rgba(24, 24, 24, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 8px 16px;
+      border-radius: 36px;
       display: flex;
-      gap: 14px;
+      gap: 10px;
       align-items: center;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      z-index: 10;
-      transition: opacity 0.3s;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
+      z-index: 25;
+      max-width: 95vw;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      transition: opacity 0.3s, transform 0.3s;
+    }
+
+    .controls-bar::-webkit-scrollbar {
+      display: none;
     }
 
     .btn-icon {
-      background: transparent;
+      background: rgba(255, 255, 255, 0.08);
       border: none;
       color: #fff;
-      font-size: 1.25rem;
-      width: 44px;
-      height: 44px;
+      font-size: 1.15rem;
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
       border-radius: 50%;
       cursor: pointer;
       display: flex;
       justify-content: center;
       align-items: center;
-      transition: background 0.2s;
+      transition: all 0.2s;
     }
 
     .btn-icon:hover {
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.22);
+      transform: scale(1.06);
+    }
+
+    .btn-icon:active {
+      transform: scale(0.95);
     }
 
     .btn-icon.active {
       color: var(--primary-light);
-      background: rgba(186, 104, 200, 0.2);
+      background: rgba(186, 104, 200, 0.3);
+      border: 1px solid var(--primary-light);
     }
 
     .btn-icon.danger {
-      color: var(--accent-red);
+      color: #fff;
+      background: rgba(244, 67, 54, 0.75);
+    }
+
+    .btn-icon.danger:hover {
+      background: rgba(244, 67, 54, 0.95);
     }
 
     /* Info Badges */
@@ -538,6 +559,9 @@
                 <i class="fa-solid fa-spinner fa-spin"></i> Đang khởi động camera...
               </div>
             </div>
+            <button type="button" id="uploadQrBtn" class="btn btn-secondary" style="font-size: 0.85rem; padding: 10px; margin-top: 8px;">
+              <i class="fa-solid fa-image"></i> Chọn ảnh mã QR từ máy
+            </button>
             <input type="file" id="qrFileInput" accept="image/*" style="display: none;" />
           </div>
         <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 10px;">
@@ -602,7 +626,7 @@
     </div>
 
     <!-- Floating Bottom Controls -->
-    <div id="controlsBar" class="controls-bar" style="display: none;">
+    <div id="controlsBar" class="controls-bar">
       <button id="openPairingBtn" class="btn-icon" title="Ghép Nối Lại / Đổi Camera">
         <i class="fa-solid fa-qrcode"></i>
       </button>
@@ -785,18 +809,22 @@
     });
 
     // QR Image Upload Fallback
-    uploadQrBtn.addEventListener('click', () => qrFileInput.click());
-    qrFileInput.addEventListener('change', async (e) => {
-      if (e.target.files.length === 0) return;
-      const file = e.target.files[0];
-      try {
-        const qrCodeScanner = new Html5Qrcode('qr-reader');
-        const decodedText = await qrCodeScanner.scanFile(file, true);
-        handleDecodedQr(decodedText);
-      } catch (err) {
-        showError('Không nhận diện được mã QR từ file ảnh này. Vui lòng thử lại.');
-      }
-    });
+    if (uploadQrBtn && qrFileInput) {
+      uploadQrBtn.addEventListener('click', () => qrFileInput.click());
+    }
+    if (qrFileInput) {
+      qrFileInput.addEventListener('change', async (e) => {
+        if (e.target.files.length === 0) return;
+        const file = e.target.files[0];
+        try {
+          const qrCodeScanner = new Html5Qrcode('qr-reader');
+          const decodedText = await qrCodeScanner.scanFile(file, true);
+          handleDecodedQr(decodedText);
+        } catch (err) {
+          showError('Không nhận diện được mã QR từ file ảnh này. Vui lòng thử lại.');
+        }
+      });
+    }
 
     // Start QR Scanner via Webcam
     async function startQrScanner() {
@@ -1181,68 +1209,85 @@
       errorMsg.style.display = 'block';
     }
 
+    function bindClick(id, handler) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', handler);
+    }
+
     // Remote Controls
-    document.getElementById('muteBtn').addEventListener('click', () => {
+    bindClick('muteBtn', () => {
       isMuted = !isMuted;
       remoteVideo.muted = isMuted;
-      document.getElementById('muteBtn').innerHTML = isMuted ? 
-        '<i class="fa-solid fa-volume-xmark" style="color: var(--accent-red)"></i>' : 
-        '<i class="fa-solid fa-volume-high"></i>';
+      const btn = document.getElementById('muteBtn');
+      if (btn) {
+        btn.innerHTML = isMuted ? 
+          '<i class="fa-solid fa-volume-xmark" style="color: var(--accent-red)"></i>' : 
+          '<i class="fa-solid fa-volume-high"></i>';
+      }
     });
 
     // Video Rotation (Rotate 90 deg steps)
-    document.getElementById('rotateBtn').addEventListener('click', () => {
+    bindClick('rotateBtn', () => {
       rotationAngle = (rotationAngle + 90) % 360;
       remoteVideo.style.transform = `rotate(${rotationAngle}deg)`;
-      document.getElementById('rotateBtn').classList.toggle('active', rotationAngle !== 0);
+      const btn = document.getElementById('rotateBtn');
+      if (btn) btn.classList.toggle('active', rotationAngle !== 0);
     });
 
     // Flip Front/Back Camera
-    document.getElementById('flipBtn').addEventListener('click', () => {
+    bindClick('flipBtn', () => {
       sendCommand('SWITCH_CAMERA');
     });
 
     // Flashlight Torch
-    document.getElementById('torchBtn').addEventListener('click', () => {
+    bindClick('torchBtn', () => {
       sendCommand('TOGGLE_TORCH');
     });
 
     // Multi-stage Night Mode: 0 (Off) -> 1 (IR Software Boost) -> 2 (Red Eye Comfort)
-    document.getElementById('nightBtn').addEventListener('click', () => {
+    bindClick('nightBtn', () => {
       nightModeStage = (nightModeStage + 1) % 3;
       remoteVideo.className = '';
       nightOverlay.className = 'night-overlay';
+      const btn = document.getElementById('nightBtn');
 
       if (nightModeStage === 1) {
         remoteVideo.className = 'night-boost';
-        document.getElementById('nightBtn').classList.add('active');
-        document.getElementById('nightBtn').title = 'Chế Độ Ban Đêm: Tăng Cường Hồng Ngoại (Bật)';
+        if (btn) {
+          btn.classList.add('active');
+          btn.title = 'Chế Độ Ban Đêm: Tăng Cường Hồng Ngoại (Bật)';
+        }
       } else if (nightModeStage === 2) {
         remoteVideo.className = 'night-red';
         nightOverlay.className = 'night-overlay active';
-        document.getElementById('nightBtn').classList.add('active');
-        document.getElementById('nightBtn').title = 'Chế Độ Ban Đêm: Bảo Vệ Mắt Ánh Sáng Đỏ (Bật)';
+        if (btn) {
+          btn.classList.add('active');
+          btn.title = 'Chế Độ Ban Đêm: Bảo Vệ Mắt Ánh Sáng Đỏ (Bật)';
+        }
       } else {
-        document.getElementById('nightBtn').classList.remove('active');
-        document.getElementById('nightBtn').title = 'Chế Độ Ban Đêm (Tắt)';
+        if (btn) {
+          btn.classList.remove('active');
+          btn.title = 'Chế Độ Ban Đêm (Tắt)';
+        }
       }
     });
 
     let currentResIdx = 0;
     const resList = ['1080p', '720p', '480p'];
-    document.getElementById('resBtn').addEventListener('click', () => {
+    bindClick('resBtn', () => {
       currentResIdx = (currentResIdx + 1) % resList.length;
       const targetRes = resList[currentResIdx];
       sendCommand('SET_RESOLUTION', targetRes);
       qualityText.innerText = targetRes === '1080p' ? '1080p Full HD' : (targetRes === '720p' ? '720p HD' : '480p SD');
-      document.getElementById('resBtn').title = `Độ Phân Giải: ${targetRes} (Bấm để đổi)`;
+      const btn = document.getElementById('resBtn');
+      if (btn) btn.title = `Độ Phân Giải: ${targetRes} (Bấm để đổi)`;
     });
 
-    document.getElementById('diagBtn').addEventListener('click', () => {
-      diagPanel.classList.toggle('show');
+    bindClick('diagBtn', () => {
+      if (diagPanel) diagPanel.classList.toggle('show');
     });
 
-    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+    bindClick('fullscreenBtn', () => {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen();
       } else {
@@ -1250,11 +1295,11 @@
       }
     });
 
-    document.getElementById('openPairingBtn').addEventListener('click', () => {
+    bindClick('openPairingBtn', () => {
       showPairingModal();
     });
 
-    document.getElementById('disconnectBtn').addEventListener('click', () => {
+    bindClick('disconnectBtn', () => {
       if (peerConnection) peerConnection.close();
       if (ws) ws.close();
       location.reload();
